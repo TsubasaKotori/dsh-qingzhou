@@ -417,7 +417,7 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   };
   const dispose = plugin.apply(ctx);
   assert.equal(typeof dispose, "function");
-  assert.equal(effects.length, 2, "style element + v1.1.0 offscreen watcher must both be owned by ctx.effect");
+  assert.equal(effects.length, 2, "style element + DOM-performance controller must both be owned by ctx.effect");
   for (const cleanup of effects) assert.equal(typeof cleanup, "function");
   dispose();
   assert.deepEqual(disposeCalls.sort(), ["effect", "effect", "slot"]);
@@ -428,13 +428,19 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("doArchiveLargeSelected"), "v0.8.3 large-session picker must archive only the selected items");
   assert.ok(clientSrc.includes("归档所选"), "v0.8.3 large-session picker must expose the archive-selected button");
   assert.ok(clientSrc.includes("active-session-guard"), "v0.8.3 picker must surface server-side active-session skips");
-  // v1.1.0 generic frontend performance (machine independent, lifecycle-safe).
-  assert.ok(clientSrc.includes('"dsh-qingzhou-offscreen-container"'), "container-level offscreen class must exist");
-  assert.ok(clientSrc.includes("content-visibility: auto; contain-intrinsic-size: auto 200px"), "container rule must set both properties");
-  assert.ok(clientSrc.includes("findChatScrollContainer"), "scroll-container discovery helper must exist");
-  assert.ok(clientSrc.includes("OFFSCREEN_SCAN_DEBOUNCE_MS = 800"), "discovery debounce must stay within 500-1000ms");
+  // v1.2.0 generic frontend performance (machine independent, lifecycle-safe).
+  assert.ok(clientSrc.includes('"dsh-qingzhou-row-offscreen"'), "row-level offscreen class must exist");
+  assert.ok(clientSrc.includes("content-visibility: auto; contain-intrinsic-size: auto 96px"), "row rule must set both properties");
+  assert.ok(clientSrc.includes("ROW_CONTAINMENT_RULE") && clientSrc.includes("contain: layout;"), "streaming rows must only get layout containment");
+  assert.ok(clientSrc.includes("ROW_SCAN_DEBOUNCE_MS = 800"), "row scanning must be debounced within 500-1000ms");
+  assert.ok(clientSrc.includes("SCROLL_IDLE_MS = 200"), "scroll yielding must resume 200ms after the last scroll event");
+  assert.ok(clientSrc.includes("DEEP_SLEEP_MS = 45000"), "deep sleep must trigger after 45s hidden");
+  assert.ok(clientSrc.includes("clearResourceTimings"), "deep sleep must clear resource timings");
+  assert.ok(clientSrc.includes("ResizeObserver"), "resize observer must be part of the lifecycle");
+  assert.ok(clientSrc.includes("CODE_PRE_MAX_HEIGHT = 280"), "code blocks must cap at 280px");
+  assert.ok(clientSrc.includes("contain: content"), "code blocks must use content containment");
+  assert.ok(clientSrc.includes("CODE_MASK_CLASS") && clientSrc.includes("展开代码"), "code-block UX must add a gradient mask and an expand button");
   assert.ok(clientSrc.includes("pauseGlobalLoaf") && clientSrc.includes("resumeGlobalLoafIfPaused"), "sampler suspension/resume must exist");
-  assert.ok(clientSrc.includes("suspendOffscreenWatcher"), "offscreen watcher must be suspendable when hidden");
   assert.ok(clientSrc.includes("panelOpen = true"), "settings panel mount must resume samplers");
   assert.ok(!clientSrc.includes("setInterval("), "zero background polling must be preserved");
 });

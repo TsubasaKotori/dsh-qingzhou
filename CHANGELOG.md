@@ -6,6 +6,17 @@
 
 ---
 
+## v1.2.0 (2026-12-14) — 行级离屏 + 滚动让路 + 45s 深度休眠 + 代码块阅读器
+- **需求**：用户要求四点通用性能优化，全部在渲染进程内完成、不依赖特定机器、必须在 `apply(ctx)` 中用 `ctx.effect` 注册并在卸载时完整清理（监听器/定时器/动态 DOM）：① 行级离屏（`[data-chat-flow-key]` 行，流式行禁止 content-visibility，只加 `contain: layout`）；② 滚动让路（滚动时暂停所有 DOM 扫描，停止 200ms 后补算一次）；③ 后台深度休眠（hidden 超过 45s 清空资源计时并停掉全部观察器，可见时按需重建）；④ 代码块隔离与阅读体验（280px 内部滚动 + 40px 渐变遮罩 + 一键展开，流式时检测防抖）。
+- **改了什么**（仅 `lib/client.js`；host/config/存储零改动，沿用既有「离屏」开关，无需改配置、无需重启 DSH）：
+  - **行级离屏**：新增 `domPerf` 控制器；`[data-chat-flow-key]` 直接子行加 `dsh-qingzhou-row-offscreen`（`content-visibility: auto; contain-intrinsic-size: auto 96px`）；流式行（`data-state="running"` 或含 `[data-streaming]`）只加 `dsh-qingzhou-row-containment`（`contain: layout`），绝不加 content-visibility，避免高度跳动/闪烁；不再对聊天容器本身加离屏规则。
+  - **滚动让路**：从首行向上发现 `overflow-y: auto|scroll` 的滚动容器并挂 passive `scroll` 监听；滚动期间所有扫描（行标记/代码检测/节点统计）直接跳过，滚动停止 200ms（`SCROLL_IDLE_MS`）后只做一次轻量补算。
+  - **深度休眠**：`visibilitychange` 隐藏时暂停 LoAF 采样，45s（`DEEP_SLEEP_MS`）后断开 MutationObserver/ResizeObserver、清空全部定时器并 `performance.clearResourceTimings()`；页面恢复可见时按需重建观察器与滚动监听。
+  - **代码块阅读器**：对聊天流内 `<pre>` 注入 `max-height: 280px; overflow-y: auto; contain: content`，`scrollHeight > 280` 时外包包裹器加 40px 渐变遮罩（色值取 `--dsw-alias-bg-layer-2`）与右下角「展开代码」按钮；点击解除限高并隐藏遮罩/按钮；检测统一 600ms（`CODE_SCAN_DEBOUNCE_MS`）防抖，流式输出不触发频繁计算。
+  - **生命周期**：以上全部在 `ctx.effect(function () { syncDomPerf(); return teardownDomPerf; })` 内注册；卸载时 teardown 清理 observers/timers/scroll 监听、恢复代码块 DOM、移除行类。常量：`ROW_SCAN_DEBOUNCE_MS = 800`、`SCROLL_IDLE_MS = 200`、`DEEP_SLEEP_MS = 45000`、`CODE_SCAN_DEBOUNCE_MS = 600`、`CODE_PRE_MAX_HEIGHT = 280`。
+- **验证**：`node --check lib/client.js` 通过；in-process `node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs` **19/19 通过**（新增 v1.2.0 断言：行级类/96px、`contain: layout`、800ms、200ms、45s、`clearResourceTimings`、`ResizeObserver`、280px、遮罩+展开按钮、零 `setInterval`）；解压 zip 复验同样 19/19。
+- **说明**：三项新机制受既有「CSS 离屏」总开关控制（默认开、可一键关回零副作用）；未新增 host 路由、配置字段或后台轮询（深度休眠的延时由 `visibilitychange` 事件驱动，`setTimeout` 仅隐藏时存在且超过 45s 即清除）。
+
 ## v1.1.0 (2026-12-14) — 通用前端性能：容器级离屏 + 观察器节流 + 生命周期休眠
 - **需求**：用户要求插件内置「通用前端性能优化」机制，不依赖特定电脑，即插即用且零副作用：① `apply(ctx)` 执行时注入全局离屏渲染规则；② 所有 DOM 监听/采样必须 500–1000ms 防抖节流；③ 页面不可见或关闭面板时立刻注销后台采样，恢复可见时再启用；并要求使用官方 API 保证生命周期安全回收。
 - **改了什么**（仅 `lib/client.js`；host 与 P0 安全层零改动）：
