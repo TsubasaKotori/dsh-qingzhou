@@ -479,7 +479,13 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.equal(sanitizeConfig({ offscreenCssEnabled: true }).offscreenCssEnabled, true, "experimental flag must round-trip through the sanitizer");
   assert.ok(clientSrc.includes("OFFSCREEN_EXPERIMENTAL_CSS"), "experimental offscreen CSS block must exist");
   assert.ok(clientSrc.includes("content-visibility: auto !important") && clientSrc.includes(":has([data-streaming])"), "experimental CSS must exempt the streaming row");
-  assert.ok(clientSrc.includes("离屏渲染（实验性，仅降布局开销）"), "experimental toggle must render in the drawer");
+  assert.ok(clientSrc.includes("实验性：离屏跳过渲染（仅降开销，有滚动风险）"), "experimental toggle must render in the drawer");
+    // v1.0.1: preset cards must verify real config fields, not just the preset name.
+    assert.ok(clientSrc.includes("presetMatchesConfig") && clientSrc.includes("presetValues") && clientSrc.includes("normalizePresetState"), "preset <-> config consistency helpers must exist");
+    assert.ok(clientSrc.includes("isPresetActive"), "preset cards must derive active state from real config fields");
+    assert.ok(clientSrc.includes("Optimistic local apply"), "preset clicks must apply locally before the round-trip");
+    assert.ok(clientSrc.includes("侧栏离屏"), "sidebar offscreen switch must be named 侧栏离屏");
+    assert.ok(!clientSrc.includes("离屏渲染（实验性，仅降布局开销）"), "old ambiguous experimental label must be gone");
   assert.ok(clientSrc.includes("本开关不减少 DOM 节点数"), "experimental toggle must carry the honest warning");
   assert.ok(clientSrc.includes("当前为自定义配置"), "manual toggles must surface a custom-config notice");
 });

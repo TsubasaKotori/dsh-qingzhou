@@ -1,6 +1,6 @@
 {
   "name": "dsh-qingzhou",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "dsh-qingzhou contributors",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
