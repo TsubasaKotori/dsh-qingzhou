@@ -438,7 +438,8 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("clearResourceTimings"), "deep sleep must clear resource timings");
   assert.ok(clientSrc.includes("ResizeObserver"), "resize observer must be part of the lifecycle");
   assert.ok(clientSrc.includes("CODE_PRE_MAX_HEIGHT = 280"), "code blocks must cap at 280px");
-  assert.ok(clientSrc.includes("contain: content"), "code blocks must use content containment");
+  assert.ok(clientSrc.includes("contain: layout style"), "code-block cap must avoid paint containment so host corners stay rounded");
+  assert.ok(clientSrc.includes("findBottomCornerRadius") && clientSrc.includes("border-bottom-left-radius"), "gradient mask must inherit the host block's bottom corner radius");
   assert.ok(clientSrc.includes("CODE_MASK_CLASS") && clientSrc.includes("展开代码"), "code-block UX must add a gradient mask and an expand button");
   assert.ok(clientSrc.includes("pauseGlobalLoaf") && clientSrc.includes("resumeGlobalLoafIfPaused"), "sampler suspension/resume must exist");
   assert.ok(clientSrc.includes("panelOpen = true"), "settings panel mount must resume samplers");

@@ -6,6 +6,12 @@
 
 ---
 
+## v1.2.1 (2026-12-14) — 修复：代码块阅读器底部圆角被裁平
+- **问题**：v1.2.0 上线后用户实测截图反馈：代码块底部（「展开代码」区域）的圆角消失，变成直角。
+- **原因**：① 给 `<pre>` 加的 `contain: content` 包含 paint containment，会把 pre 的后代绘制裁剪到**直角矩形**，覆盖宿主的圆角；② 40px 渐变遮罩本身是无圆角方框，直接盖住代码块底部两角。
+- **修复**（仅 `lib/client.js`）：`<pre>` 限高规则由 `contain: content` 改为 `contain: layout style`（保留布局/样式隔离、去掉绘制裁剪）；渐变遮罩默认 `border-bottom-left/right-radius: 8px`，并在 `decorateCodeBlock` 中用新增的 `findBottomCornerRadius()` 向上最多 4 层取宿主真实底部圆角（取 `border-bottom-*-radius` 最大值）写入遮罩内联样式，确保与代码块圆角一致；展开/收起/卸载逻辑不变。
+- **验证**：`node --check lib/client.js` 通过；`node --test --test-isolation=none ...` **19/19 通过**（新增静态断言：`contain: layout style`、遮罩圆角 helper）。
+
 ## v1.2.0 (2026-12-14) — 行级离屏 + 滚动让路 + 45s 深度休眠 + 代码块阅读器
 - **需求**：用户要求四点通用性能优化，全部在渲染进程内完成、不依赖特定机器、必须在 `apply(ctx)` 中用 `ctx.effect` 注册并在卸载时完整清理（监听器/定时器/动态 DOM）：① 行级离屏（`[data-chat-flow-key]` 行，流式行禁止 content-visibility，只加 `contain: layout`）；② 滚动让路（滚动时暂停所有 DOM 扫描，停止 200ms 后补算一次）；③ 后台深度休眠（hidden 超过 45s 清空资源计时并停掉全部观察器，可见时按需重建）；④ 代码块隔离与阅读体验（280px 内部滚动 + 40px 渐变遮罩 + 一键展开，流式时检测防抖）。
 - **改了什么**（仅 `lib/client.js`；host/config/存储零改动，沿用既有「离屏」开关，无需改配置、无需重启 DSH）：

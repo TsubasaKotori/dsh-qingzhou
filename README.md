@@ -81,6 +81,8 @@ dsh plugin --profile web add github:TsubasaKotori/dsh-qingzhou
 
 > `v1.2.0` **行级离屏 + 滚动让路 + 深度休眠 + 代码块阅读器**：① 对 `[data-chat-flow-key]` 行做行级离屏（96px 预估高度），**流式行只加 `contain: layout`、绝不加 `content-visibility`**；② 滚动期间完全暂停 DOM 扫描与节点统计，滚动停止 200ms 后补算一次；③ 页面隐藏 45s 后断开全部观察器并清空 `performance` 资源计时，恢复可见时按需重建；④ 长代码块限高 280px 并加渐变遮罩 + 「展开代码」按钮（可内部滚动，流式检测 600ms 防抖）。以上全部经 `ctx.effect` 注册、卸载时完整清理，零新增 host 路由与后台轮询。
 
+> `v1.2.1` **修复**：代码块阅读器底部圆角被裁平 —— `<pre>` 限高改用 `contain: layout style`（去掉会裁直角的 paint containment），渐变遮罩向上读取宿主真实底部圆角并同步，展开/收起行为不变。
+
 ---
 
 ## 🔍 为什么 DSH 会越来越卡？（卡顿原理拆解）
