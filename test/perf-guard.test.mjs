@@ -417,7 +417,7 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   };
   const dispose = plugin.apply(ctx);
   assert.equal(typeof dispose, "function");
-  assert.equal(effects.length, 3, "style element + DOM-performance controller + v1.3.0 general suite must all be owned by ctx.effect");
+  assert.equal(effects.length, 3, "style element + DOM-performance controller + v1.0.0 general suite must all be owned by ctx.effect");
   for (const cleanup of effects) assert.equal(typeof cleanup, "function");
   dispose();
   assert.deepEqual(disposeCalls.sort(), ["effect", "effect", "effect", "slot"]);
@@ -448,7 +448,7 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("pauseGlobalLoaf") && clientSrc.includes("resumeGlobalLoafIfPaused"), "sampler suspension/resume must exist");
   assert.ok(clientSrc.includes("panelOpen = true"), "settings panel mount must resume samplers");
   assert.ok(!clientSrc.includes("setInterval("), "zero background polling must be preserved");
-  // v1.3.0 generic performance suite (borrowed + self-owned, all opt-out switches).
+  // v1.0.0 generic performance suite (borrowed + self-owned, all opt-out switches).
   assert.ok(clientSrc.includes("mediaLazyEnabled") && clientSrc.includes("loading") && clientSrc.includes("decoding"), "media lazy-load must set loading=lazy + decoding=async");
   assert.ok(clientSrc.includes("freezeVideos") && clientSrc.includes("videoPauseEnabled"), "background video freeze must pause videos on visibilitychange");
   assert.ok(clientSrc.includes("contain: layout paint"), "panel containment must use layout/paint (not size containment) so auto-height stays intact");
@@ -456,16 +456,16 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("streamDegradeEnabled") && clientSrc.includes("STREAMING_ATTR"), "streaming degradation must toggle a marker attribute");
   assert.ok(clientSrc.includes("sessionSwitchGuardEnabled") && clientSrc.includes("SESSION_QUIET_MS = 600"), "session-switch quiet window must pause DOM scans after a switch");
   assert.ok(clientSrc.includes("memoryHintEnabled") && clientSrc.includes("MEMORY_HINT_INTERVAL_MS = 15000"), "memory hint must sample the renderer heap for a soft-reload suggestion");
-  assert.ok(clientSrc.includes("syncGeneralPerf") && clientSrc.includes("teardownGeneralPerf"), "v1.3.0 suite must be lifecycle-owned (start/teardown)");
+  assert.ok(clientSrc.includes("syncGeneralPerf") && clientSrc.includes("teardownGeneralPerf"), "v1.0.0 suite must be lifecycle-owned (start/teardown)");
   assert.ok(clientSrc.includes("onVisibilityVideoFreeze"), "video freeze must be wired to visibilitychange");
-  // v1.3.1 hotfix: the renderer must never mutate nodes owned by the official chat list.
+  // v1.0.0 hotfix: the renderer must never mutate nodes owned by the official chat list.
   assert.ok(clientSrc.includes("CHAT_DOM_WRITES_ENABLED = false"), "chat-DOM writes must be hard-disabled");
   assert.ok(
     (clientSrc.match(/if \(!CHAT_DOM_WRITES_ENABLED\) return;/g) || []).length >= 12,
     "every chat-DOM writer must be guarded by the master switch"
   );
   assert.ok(clientSrc.includes("if (CHAT_DOM_WRITES_ENABLED && cfg.streamDegradeEnabled)"), "streaming CSS must stay defanged while chat writes are off");
-  // v1.3.2: doctor tab exposes read-only DOM composition diagnostics (never writes the chat DOM).
+  // v1.0.0: doctor tab exposes read-only DOM composition diagnostics (never writes the chat DOM).
   assert.ok(clientSrc.includes("节点构成诊断（只读）"), "doctor tab must render the node-composition card");
   assert.ok(clientSrc.includes("collectNodeComposition"), "read-only composition collector must exist");
   assert.ok(clientSrc.includes("startLongTaskSampling"), "5s long-task sampler must exist");
@@ -473,6 +473,15 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("data-chat-flow-key"), "diagnostics must count official chat flow rows");
   assert.ok(clientSrc.includes("滚动 5 秒采样"), "sampling button must be wired in the UI");
   assert.ok(clientSrc.includes("最长 10 行节点占比"), "longest-10-rows share must be reported");
+  // v1.0.0 release: experimental offscreen CSS is explicit opt-in; heavy preset really enables hang mode.
+  assert.equal(PRESETS.heavy.hangModeEnabled, true, "heavy preset must enable hang mode, matching its card description");
+  assert.equal(DEFAULT_CONFIG.offscreenCssEnabled, false, "experimental offscreen CSS must default OFF");
+  assert.equal(sanitizeConfig({ offscreenCssEnabled: true }).offscreenCssEnabled, true, "experimental flag must round-trip through the sanitizer");
+  assert.ok(clientSrc.includes("OFFSCREEN_EXPERIMENTAL_CSS"), "experimental offscreen CSS block must exist");
+  assert.ok(clientSrc.includes("content-visibility: auto !important") && clientSrc.includes(":has([data-streaming])"), "experimental CSS must exempt the streaming row");
+  assert.ok(clientSrc.includes("离屏渲染（实验性，仅降布局开销）"), "experimental toggle must render in the drawer");
+  assert.ok(clientSrc.includes("本开关不减少 DOM 节点数"), "experimental toggle must carry the honest warning");
+  assert.ok(clientSrc.includes("当前为自定义配置"), "manual toggles must surface a custom-config notice");
 });
 
 test("package manifest: declares DSH 0.3 compatibility without internal client modules", async () => {
