@@ -157,7 +157,7 @@ DSH 0.3 的对话消息是**全量挂载**的，没有虚拟滚动。虚拟化�
 
 ## 开发与致谢
 
-**来源**：本插件是 [unifilitence/dsh-light-guard](https://github.com/unifilitence/dsh-light-guard)（MIT）的 fork，面向 DSH 0.3 重构：移除 0.2 的旧 API 补丁、重写 host 安全层、聊天区默认零写入，包名与命令改为 `dsh-qingzhou`。存储目录沿用上游命名，已有配置和归档索引不用迁移。
+**来源与许可**：本项目衍生自 [unifilitence/dsh-light-guard](https://github.com/unifilitence/dsh-light-guard)（MIT），现已作为独立项目维护，不在 GitHub 上跟随上游分叉。面向 DSH 0.3 的重构包括：移除 0.2 的旧 API 补丁、重写 host 安全层、聊天区默认零写入，包名与命令改为 `dsh-qingzhou`。存储目录沿用上游命名，已有配置和归档索引无需迁移；原项目的 MIT 版权声明完整保留在 [LICENSE](LICENSE)。
 
 **开发**：
 
@@ -177,4 +177,4 @@ node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.t
 
 **AI 协作声明**：本项目的重构、DSH 0.3 适配、测试与文档由 AI 编码代理协作完成，关键改动经人工 review 并在 Windows 真机环境验证。
 
-**License**：MIT，见 [LICENSE](LICENSE)。本仓库是社区 fork，不是 DeepSeek 官方项目。
+**License**：MIT，见 [LICENSE](LICENSE)。本项目是独立维护的社区项目（最初衍生自 dsh-light-guard），不是 DeepSeek 官方项目。
