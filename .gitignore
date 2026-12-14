@@ -1,31 +1,32 @@
-# ---- 临时文件（防误提交，必带）----
-.tmp*
-_tmp*
-*.tmp
-~$*
+# 轻舟 / dsh-qingzhou — 本项目独立的忽略规则
+# （自维护，不使用上游 dsh-light-guard 的原文件）
 
-# ---- 本地私有工作区文档（不推公开仓库）----
+# 依赖与安装产物
+node_modules/
+.pnpm-store/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# 本地开发与打包临时物
+.tmp*/
+_tmp*/
+*.tmp
+*.tgz
+*.tar.gz
+coverage/
+test-results/
+
+# 本地私有文件（不发布）
 AGENTS.md
 交接备忘-*.md
+.env
+.env.*
 
-# ---- Python ----
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.pytest_cache/
-
-# ---- Node ----
-node_modules/
-
-# ---- 构建产物 ----
-build/
-dist/
-*.log
-
-# ---- 系统与编辑器 ----
-Thumbs.db
-Desktop.ini
-.DS_Store
+# 编辑器与系统
 .idea/
 .vscode/
+*.swp
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -473,20 +473,62 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("data-chat-flow-key"), "diagnostics must count official chat flow rows");
   assert.ok(clientSrc.includes("滚动 5 秒采样"), "sampling button must be wired in the UI");
   assert.ok(clientSrc.includes("最长 10 行节点占比"), "longest-10-rows share must be reported");
-  // v1.0.0 release: experimental offscreen CSS is explicit opt-in; heavy preset really enables hang mode.
+  // v1.1.0: selective intrusive rendering — precise selectors, master switch, runtime guard.
   assert.equal(PRESETS.heavy.hangModeEnabled, true, "heavy preset must enable hang mode, matching its card description");
-  assert.equal(DEFAULT_CONFIG.offscreenCssEnabled, false, "experimental offscreen CSS must default OFF");
-  assert.equal(sanitizeConfig({ offscreenCssEnabled: true }).offscreenCssEnabled, true, "experimental flag must round-trip through the sanitizer");
-  assert.ok(clientSrc.includes("OFFSCREEN_EXPERIMENTAL_CSS"), "experimental offscreen CSS block must exist");
-  assert.ok(clientSrc.includes("content-visibility: auto !important") && clientSrc.includes(":has([data-streaming])"), "experimental CSS must exempt the streaming row");
-  assert.ok(clientSrc.includes("实验性：离屏跳过渲染（仅降开销，有滚动风险）"), "experimental toggle must render in the drawer");
+  assert.equal(DEFAULT_CONFIG.intrusiveCssEnabled, true, "intrusive master switch defaults ON (labeled experimental)");
+  assert.equal(DEFAULT_CONFIG.codeBlockFoldEnabled, true, "pure-CSS code-block cap defaults ON");
+  assert.equal(DEFAULT_CONFIG.stepOffscreenEnabled, true, "M2 step-group content-visibility must default ON with paging-anchor exclusions");
+  assert.equal(DEFAULT_CONFIG.rowOffscreenEnabled, false, "M3 row-level content-visibility must stay experimental/off by default");
+  assert.equal(DEFAULT_CONFIG.containIsolationEnabled, true, "M4 container containment must default ON");
+  assert.equal(DEFAULT_CONFIG.domGuardEnabled, true, "DOM anomaly guard must default ON");
+  assert.equal(DEFAULT_CONFIG.offscreenCssEnabled, false, "legacy row-level offscreen flag must stay OFF");
+  const sanitizeRt = sanitizeConfig({ intrusiveCssEnabled: false, codeBlockFoldEnabled: false, stepOffscreenEnabled: false, rowOffscreenEnabled: true, containIsolationEnabled: false, domGuardEnabled: false });
+  assert.equal(sanitizeRt.intrusiveCssEnabled, false, "new intrusive flags must round-trip through the sanitizer");
+  assert.equal(sanitizeRt.rowOffscreenEnabled, true, "row offscreen flag must round-trip");
+  assert.equal(sanitizeRt.containIsolationEnabled, false, "container containment flag must round-trip");
+  assert.equal(sanitizeConfig({ rowOffscreenEnabled: "yes" }).rowOffscreenEnabled, false, "non-boolean values must fall back to defaults");
+  assert.ok(!clientSrc.includes("[data-chat-flow-key] { content-visibility"), "whole-row content-visibility must never be injected");
+  assert.ok(clientSrc.includes(":not(:has([data-streaming]))"), "M2/M3 selectors must exclude streaming rows");
+  assert.ok(clientSrc.includes('M2_SELECTOR = "[data-step-process]:not([hidden]):not([data-chat-paging-anchor]):not(:has([data-chat-paging-anchor]))'), "M2 must use a narrow selector that excludes paging anchors");
+  assert.ok(clientSrc.includes("contain-intrinsic-size: auto 48px"), "M2 must use an explicit intrinsic size");
+  assert.ok(clientSrc.includes('M3_ROW_SELECTOR = FLOW_SLOT_SELECTOR + " > [data-chat-flow-key]') && clientSrc.includes(":nth-last-child(-n+8)"), "M3 must mirror the host binary-search row set and skip the last 8 rows");
+  assert.ok(clientSrc.includes("contain-intrinsic-size: auto 200px"), "M3 must use an explicit intrinsic size");
+  assert.ok(clientSrc.includes("M3_MIN_ROWS = 120") && clientSrc.includes("M3_SETTLE_MS = 2000"), "M3 needs a row threshold and a session settle window");
+  assert.ok(clientSrc.includes("M4_CSS") && clientSrc.includes("[data-step-process-body] { contain: layout paint; }"), "M4 must isolate flow/step containers without size containment");
+  assert.ok(!clientSrc.includes("contain: size"), "size containment must never be injected (would collapse auto height)");
+  assert.ok(clientSrc.includes("GUARD_JUMP_PX = 4") && clientSrc.includes("GUARD_ANCHOR_DRIFT_PX = 2") && clientSrc.includes("GUARD_SHIFT_SINGLE = 0.05") && clientSrc.includes("GUARD_SHIFT_WINDOW = 0.1") && clientSrc.includes("GUARD_MAX_TRIPS = 2"), "G0 breaker thresholds must be fixed and documented");
+  assert.ok(clientSrc.includes("intrusiveModules") && clientSrc.includes("m3Eligible") && clientSrc.includes("reportGuardOffense") && clientSrc.includes("teardownWindowGuard"), "intrusive modules must be modular with independent trip/cleanup");
+  assert.ok(clientSrc.includes("/* qz-m2 */"), "M2 stylesheet must carry its own marker for late-mount re-probe");
+  assert.ok(clientSrc.includes("scheduleScrollerMountWatch") && clientSrc.includes("guardDetachMountWatch"), "guard must watch for a late-mounted chat scroller and detach cleanly");
+  assert.ok(clientSrc.includes("refreshIntrusiveInjection") && clientSrc.includes("styleHasM2"), "M2 must re-probe when tool groups mount after the initial apply");
+  assert.ok(clientSrc.includes("installWindowGuard") && clientSrc.includes("layout-shift"), "G0 must observe layout-shift without polling");
+  assert.ok(clientSrc.includes("rowOffscreenEnabled: e.target.checked, stepOffscreenEnabled: e.target.checked ? false"), "M3 must disable M2 when enabled (mutually exclusive)");
+  assert.ok(clientSrc.includes("stepOffscreenEnabled: e.target.checked, rowOffscreenEnabled: e.target.checked ? false"), "M2 must disable M3 when enabled (mutually exclusive)");
+  assert.ok(clientSrc.includes("全部重新启用") && clientSrc.includes("本会话已连续熔断 2 次"), "breaker status must be surfaced with retry copy");
+  assert.ok(clientSrc.includes("supportsContentVisibility") && clientSrc.includes("chatStepGroups"), "step offscreen must be runtime-probed before injection");
+  assert.ok(clientSrc.includes("工具步骤组（data-step-process）") && clientSrc.includes("cvSupported"), "doctor tab must read-only report step-group presence and content-visibility support");
+  assert.ok(clientSrc.includes("tripIntrusive") && clientSrc.includes("evaluateIntrusiveGuard") && clientSrc.includes("armIntrusiveProbe"), "intrusive CSS must ship an auto-disable guard");
+  assert.ok(clientSrc.includes("INTRUSIVE_PROBE_MS = 1500") && clientSrc.includes("INTRUSIVE_PROBE_WINDOW_MS = 4000"), "guard probe windows must exist");
+  assert.ok(clientSrc.includes("autoDisabled") && clientSrc.includes("重新启用"), "auto-disabled state must be surfaced with one-click re-enable");
+  assert.ok(clientSrc.includes("[data-chat-flow-key] pre { max-height: "), "code-block cap must be pure CSS scoped to chat rows");
+  assert.ok(clientSrc.includes("overscroll-behavior: contain"), "code-block reader must not chain scroll to the chat");
+  assert.ok(!clientSrc.includes("OFFSCREEN_EXPERIMENTAL_CSS"), "row-level experimental CSS must be fully removed");
+  assert.ok(clientSrc.includes("dsh-qingzhou-progress") && clientSrc.includes('role: "progressbar"'), "scan/archive progress must be an indeterminate progressbar");
+  assert.ok(clientSrc.includes("busyLabel(") && (clientSrc.match(/if \(busy\) return;/g) || []).length >= 4, "every archive/restore/search action must be duplicate-submit guarded");
+  assert.ok(clientSrc.includes("disabled: !!busy") || clientSrc.includes("disabled: scanning || !!busy"), "busy guards must disable the action buttons");
+  assert.ok(clientSrc.includes("选择性侵入渲染优化（实验性）"), "selective intrusive group must render in the drawer");
+  assert.ok(clientSrc.includes("代码块限高（纯 CSS，默认开启）"), "pure-CSS code-block toggle must be labeled");
+  assert.ok(clientSrc.includes("工具步骤组离屏（默认开启，排除分页锚点）"), "M2 toggle must be labeled default-on with anchor exclusion");
+  assert.ok(clientSrc.includes("行级离屏（实验性，默认关闭）"), "M3 toggle must stay labeled experimental/default-off");
+  assert.ok(clientSrc.includes("聊天容器 containment（默认开启）"), "M4 toggle must be labeled default-on");
     // v1.0.1: preset cards must verify real config fields, not just the preset name.
     assert.ok(clientSrc.includes("presetMatchesConfig") && clientSrc.includes("presetValues") && clientSrc.includes("normalizePresetState"), "preset <-> config consistency helpers must exist");
     assert.ok(clientSrc.includes("isPresetActive"), "preset cards must derive active state from real config fields");
     assert.ok(clientSrc.includes("Optimistic local apply"), "preset clicks must apply locally before the round-trip");
     assert.ok(clientSrc.includes("侧栏离屏"), "sidebar offscreen switch must be named 侧栏离屏");
     assert.ok(!clientSrc.includes("离屏渲染（实验性，仅降布局开销）"), "old ambiguous experimental label must be gone");
-  assert.ok(clientSrc.includes("本开关不减少 DOM 节点数"), "experimental toggle must carry the honest warning");
+  assert.ok(clientSrc.includes("不减少 DOM"), "experimental toggle must carry the honest DOM-count warning");
+  assert.ok(clientSrc.includes("宿主用这些组做滚动锚定"), "step offscreen toggle must explain the host scroll-anchor risk");
   assert.ok(clientSrc.includes("当前为自定义配置"), "manual toggles must surface a custom-config notice");
 });
 
@@ -521,4 +563,23 @@ test("package manifest: declares DSH 0.3 compatibility without internal client m
   assert.ok(archiverSrc.includes("stopActivity: true"), "0.3 archiveSession needs stopActivity for restored sessions");
   assert.ok(indexSrc.includes("runAutoArchiveTick"), "opt-in auto archive tick must exist");
   assert.ok(indexSrc.includes("autoArchiveEnabled"), "auto archive must be config-gated");
+});
+
+test("v1.1.0 host alignment: concurrent scan, profile attribution, single-flight routes", async () => {
+  const [scannerSrc, indexSrc] = await Promise.all([
+    readFile(new URL("../lib/scanner.js", import.meta.url), "utf8"),
+    readFile(new URL("../lib/index.js", import.meta.url), "utf8")
+  ]);
+  assert.ok(scannerSrc.includes("STAT_CONCURRENCY = 32"), "file stats must be batched 32-way");
+  assert.ok(scannerSrc.includes("DIR_CONCURRENCY = 4"), "storage dirs must be measured 4-way");
+  assert.match(scannerSrc, /batch\.map\(\(p\) => safeStat\(p\)\)/, "measureTree must use Promise.all stat batches");
+  assert.ok(scannerSrc.includes("scanProfileEnvironment"), "profile environment attribution must exist");
+  assert.ok(scannerSrc.includes("KNOWN_HEAVY_BUNDLES"), "known heavy bundle table must exist");
+  for (const needle of ["dsh-cua-bundle", "office-frame-forwarding", "dsh-timeline", "billion-context"]) {
+    assert.ok(scannerSrc.includes(needle), "heavy bundle attribution must cover " + needle);
+  }
+  assert.ok(scannerSrc.includes("SQLITE_SESSION_STORE"), "SQLite session-store warning must exist");
+  assert.ok(scannerSrc.includes("scanProfileEnvironment(home)"), "full scan must run the environment attribution");
+  assert.ok(indexSrc.includes("scanInFlight"), "scan route must be single-flight");
+  assert.ok(indexSrc.includes("archiveRunInFlight"), "archive/run route must be single-flight");
 });
