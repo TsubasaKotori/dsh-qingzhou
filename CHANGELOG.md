@@ -6,6 +6,13 @@
 
 ---
 
+## v1.2.2 (2026-12-14) — 修复：快速上滑后 AI 回复整段消失（行级离屏与虚拟列表冲突）
+- **问题**：用户实测反馈：v1.2.1 下「快速向上滑动之后，AI 的回复突然全都消失了」。
+- **原因**：DSH 0.3 的聊天列表由 `@tanstack/react-virtual` 虚拟滚动驱动（overscan 3 + `ResizeObserver` 实测行高并缓存）。v1.2.0 给 `[data-chat-flow-key]` 行注入 `content-visibility: auto; contain-intrinsic-size: auto 96px`；快速滚动时行会短暂处在视口外，浏览器按 96px 占位高度参与布局，该占位被虚拟器的 `ResizeObserver` 记入尺寸缓存，污染偏移/锚点计算 → 快速上滑后虚拟器错位，表现为整段回复空白/消失。另外，看不见的行本来就被虚拟列表卸载，行级离屏纯属冗余。
+- **修复**（仅 `lib/client.js`）：**移除行级 content-visibility/contain 机制** —— 删除 `ROW_*` 常量、规则注入与 `applyRowIsolation()`/`rowIsStreaming()`，只保留 `cleanupRowClasses()` 清理旧版本残留的 `dsh-qingzhou-row-*` 类；滚动让路、45s 深度休眠、代码块阅读器（含 v1.2.1 圆角修复）全部保留；侧边栏 `[role='treeitem'][class*='sessionRow']` 的 34px 离屏保持不变（历史版本无异常反馈）。
+- **验证**：`node --check lib/client.js` 通过；`node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs` **19/19 通过**（perf-guard 断言更新为：不得注入 `contain-intrinsic-size: auto 96px` / `applyRowIsolation` / `ROW_CONTAINMENT_RULE`，且必须保留 `cleanupRowClasses`）；zip v1.2.2 重新打包并解压复验 19/19。
+- **说明**：这不是放弃长会话优化——聊天行的离屏由 DSH 0.3 的虚拟列表负责，轻舟只保留真正有收益且零冲突的滚动让路、深度休眠与代码块阅读器。
+
 ## v1.2.1 (2026-12-14) — 修复：代码块阅读器底部圆角被裁平
 - **问题**：v1.2.0 上线后用户实测截图反馈：代码块底部（「展开代码」区域）的圆角消失，变成直角。
 - **原因**：① 给 `<pre>` 加的 `contain: content` 包含 paint containment，会把 pre 的后代绘制裁剪到**直角矩形**，覆盖宿主的圆角；② 40px 渐变遮罩本身是无圆角方框，直接盖住代码块底部两角。

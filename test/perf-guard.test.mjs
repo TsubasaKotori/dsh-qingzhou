@@ -428,10 +428,13 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("doArchiveLargeSelected"), "v0.8.3 large-session picker must archive only the selected items");
   assert.ok(clientSrc.includes("归档所选"), "v0.8.3 large-session picker must expose the archive-selected button");
   assert.ok(clientSrc.includes("active-session-guard"), "v0.8.3 picker must surface server-side active-session skips");
-  // v1.2.0 generic frontend performance (machine independent, lifecycle-safe).
-  assert.ok(clientSrc.includes('"dsh-qingzhou-row-offscreen"'), "row-level offscreen class must exist");
-  assert.ok(clientSrc.includes("content-visibility: auto; contain-intrinsic-size: auto 96px"), "row rule must set both properties");
-  assert.ok(clientSrc.includes("ROW_CONTAINMENT_RULE") && clientSrc.includes("contain: layout;"), "streaming rows must only get layout containment");
+  // v1.2.2 generic frontend performance (machine independent, lifecycle-safe).
+  // Row-level content-visibility was removed on purpose: the host chat list is virtualized
+  // (@tanstack/react-virtual) and an intrinsic-size placeholder corrupted its measurements.
+  assert.ok(!clientSrc.includes("contain-intrinsic-size: auto 96px"), "no row-level intrinsic-size rule may be injected");
+  assert.ok(!clientSrc.includes("applyRowIsolation"), "row isolation must be gone (virtualized chat list)");
+  assert.ok(!clientSrc.includes("ROW_CONTAINMENT_RULE"), "no row-level layout-containment rule may be injected");
+  assert.ok(clientSrc.includes("cleanupRowClasses"), "stale row classes from older versions must still be cleaned up");
   assert.ok(clientSrc.includes("ROW_SCAN_DEBOUNCE_MS = 800"), "row scanning must be debounced within 500-1000ms");
   assert.ok(clientSrc.includes("SCROLL_IDLE_MS = 200"), "scroll yielding must resume 200ms after the last scroll event");
   assert.ok(clientSrc.includes("DEEP_SLEEP_MS = 45000"), "deep sleep must trigger after 45s hidden");

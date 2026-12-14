@@ -83,6 +83,8 @@ dsh plugin --profile web add github:TsubasaKotori/dsh-qingzhou
 
 > `v1.2.1` **修复**：代码块阅读器底部圆角被裁平 —— `<pre>` 限高改用 `contain: layout style`（去掉会裁直角的 paint containment），渐变遮罩向上读取宿主真实底部圆角并同步，展开/收起行为不变。
 
+> `v1.2.2` **修复**：快速上滑后 AI 回复整段消失 —— DSH 0.3 的聊天列表是虚拟滚动（`@tanstack/react-virtual`），给虚拟行加 `content-visibility`/`contain-intrinsic-size` 的 96px 占位会污染虚拟器实测尺寸缓存、破坏快速滚动时的偏移与锚点，因此**移除行级离屏**，只保留旧类清理；滚动让路、45s 深度休眠、代码块阅读器（含圆角修复）不变。
+
 ---
 
 ## 🔍 为什么 DSH 会越来越卡？（卡顿原理拆解）
@@ -109,7 +111,7 @@ dsh plugin --profile web add github:TsubasaKotori/dsh-qingzhou
 | 根因层 | 我们的针对性做法 | 作用范围 |
 |---|---|---|
 | **侧边栏会话堆积** | **可逆会话冷热归档**：将超龄/超大历史会话移至 `$DSH_HOME/sessions-archive/`，并从 `session_projcache` 读取可读标题建立离线索引，随时可搜标题一键还原 | 侧边栏立减 80%–95% 节点，几乎不受 DSH 版本升级影响 |
-| **超长会话首帧与重排** | **纯 CSS 离屏跳过 + 挂机减负**：自动发现聊天滚动容器并注入容器级 `content-visibility: auto` 跳过可视区外排版、限制 `<pre>` 高度并隔离渲染；`v0.8.0` 起不再补丁 `SessionEventStream`，避免跨版本失效 | 仅优化前端显示，**不改落盘日志、不改模型上下文** |
+| **超长会话首帧与重排** | **纯 CSS 离屏跳过 + 挂机减负**：限制超长 `<pre>` 高度并隔离渲染、侧边栏会话行离屏估算、滚动让路与后台休眠；聊天行本身由 DSH 0.3 虚拟列表负责（v1.2.2 起不再对虚拟行做离屏）；`v0.8.0` 起不再补丁 `SessionEventStream`，避免跨版本失效 | 仅优化前端显示，**不改落盘日志、不改模型上下文** |
 | **插件存储膨胀与未知卡顿** | **零轮询按需体检 + 前后对比快照**：仅在点开面板时只读扫描 `sessions/`、`storages/` 与大附件目录，标红异常并提供「打开目录」与前后快照 Δ 对比 | 让“谁在拖慢 DSH”一目了然，且平时零后台开销 |
 
 ---
