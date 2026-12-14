@@ -1,6 +1,6 @@
 {
   "name": "dsh-qingzhou",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "dsh-qingzhou contributors",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
@@ -26,7 +26,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/perf-guard.test.mjs test/security-fixes.test.mjs"
+    "test": "node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs"
   },
   "engines": {
     "node": ">=20",
