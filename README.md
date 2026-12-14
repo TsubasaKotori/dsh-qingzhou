@@ -23,7 +23,13 @@
 
 ## 快速开始
 
-安装（从 GitHub）：
+安装（npm，推荐）：
+
+```bash
+dsh plugin --profile desktop add dsh-qingzhou
+```
+
+也可以从 GitHub 安装（跟随仓库最新代码）：
 
 ```bash
 dsh plugin --profile desktop add github:TsubasaKotori/dsh-qingzhou
