@@ -157,7 +157,7 @@ DSH 0.3 的对话消息是**全量挂载**的，没有虚拟滚动。虚拟化�
 
 ## 开发与致谢
 
-**来源与许可**：本项目衍生自 [unifilitence/dsh-light-guard](https://github.com/unifilitence/dsh-light-guard)（MIT），现已作为独立项目维护，不在 GitHub 上跟随上游分叉。面向 DSH 0.3 的重构包括：移除 0.2 的旧 API 补丁、重写 host 安全层、聊天区默认零写入，包名与命令改为 `dsh-qingzhou`。存储目录沿用上游命名，已有配置和归档索引无需迁移；原项目的 MIT 版权声明完整保留在 [LICENSE](LICENSE)。
+**来源与许可**：本项目衍生自 [unifilitence/dsh-light-guard](https://github.com/unifilitence/dsh-light-guard)（MIT），现作为独立项目维护。面向 DSH 0.3 的重构包括：移除 0.2 的旧 API 补丁、重写 host 安全层、聊天区默认零写入，包名与命令改为 `dsh-qingzhou`。存储目录沿用上游命名，已有配置和归档索引无需迁移；原项目的 MIT 版权声明完整保留在 [LICENSE](LICENSE)。
 
 **开发**：
 
@@ -171,9 +171,9 @@ node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.t
 **致谢**：
 
 - 上游作者与贡献者：[unifilitence/dsh-light-guard](https://github.com/unifilitence/dsh-light-guard)；
-- `dsh-lag-guard`：早期流窗口裁剪思路；
-- `dsh-perf-boost`：离屏渲染与媒体懒加载策略；
-- `dsh-session-pruner`：存储与缓存清理思路。
+- 早期流窗口裁剪思路：[456erddgr/dsh-lag-guard](https://github.com/456erddgr/dsh-lag-guard)；
+- 离屏渲染与媒体懒加载策略：[AlLHHH/dsh-perf-boost](https://github.com/AlLHHH/dsh-perf-boost)；
+- 存储与缓存清理思路：[mrzhangkris/dsh-session-pruner](https://github.com/mrzhangkris/dsh-session-pruner)。
 
 **AI 协作声明**：本项目的重构、DSH 0.3 适配、测试与文档由 AI 编码代理协作完成，关键改动经人工 review 并在 Windows 真机环境验证。
 
