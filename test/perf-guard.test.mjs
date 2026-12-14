@@ -417,10 +417,10 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   };
   const dispose = plugin.apply(ctx);
   assert.equal(typeof dispose, "function");
-  assert.equal(effects.length, 2, "style element + DOM-performance controller must both be owned by ctx.effect");
+  assert.equal(effects.length, 3, "style element + DOM-performance controller + v1.3.0 general suite must all be owned by ctx.effect");
   for (const cleanup of effects) assert.equal(typeof cleanup, "function");
   dispose();
-  assert.deepEqual(disposeCalls.sort(), ["effect", "effect", "slot"]);
+  assert.deepEqual(disposeCalls.sort(), ["effect", "effect", "effect", "slot"]);
   assert.ok(clientSrc.includes("visibilitychange"), "hidden-page sampling pause must be wired");
   assert.ok(clientSrc.includes("installVisibilityPause"), "visibility pause helper must exist");
   assert.ok(clientSrc.includes("autoArchiveEnabled"), "auto archive toggle must be wired");
@@ -447,6 +447,16 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("pauseGlobalLoaf") && clientSrc.includes("resumeGlobalLoafIfPaused"), "sampler suspension/resume must exist");
   assert.ok(clientSrc.includes("panelOpen = true"), "settings panel mount must resume samplers");
   assert.ok(!clientSrc.includes("setInterval("), "zero background polling must be preserved");
+  // v1.3.0 generic performance suite (borrowed + self-owned, all opt-out switches).
+  assert.ok(clientSrc.includes("mediaLazyEnabled") && clientSrc.includes("loading") && clientSrc.includes("decoding"), "media lazy-load must set loading=lazy + decoding=async");
+  assert.ok(clientSrc.includes("freezeVideos") && clientSrc.includes("videoPauseEnabled"), "background video freeze must pause videos on visibilitychange");
+  assert.ok(clientSrc.includes("contain: layout paint"), "panel containment must use layout/paint (not size containment) so auto-height stays intact");
+  assert.ok(clientSrc.includes("idleAnimPauseEnabled") && clientSrc.includes("IDLE_PAUSE_MS = 20000"), "idle animation pause must trigger after 20s of no interaction");
+  assert.ok(clientSrc.includes("streamDegradeEnabled") && clientSrc.includes("STREAMING_ATTR"), "streaming degradation must toggle a marker attribute");
+  assert.ok(clientSrc.includes("sessionSwitchGuardEnabled") && clientSrc.includes("SESSION_QUIET_MS = 600"), "session-switch quiet window must pause DOM scans after a switch");
+  assert.ok(clientSrc.includes("memoryHintEnabled") && clientSrc.includes("MEMORY_HINT_INTERVAL_MS = 15000"), "memory hint must sample the renderer heap for a soft-reload suggestion");
+  assert.ok(clientSrc.includes("syncGeneralPerf") && clientSrc.includes("teardownGeneralPerf"), "v1.3.0 suite must be lifecycle-owned (start/teardown)");
+  assert.ok(clientSrc.includes("onVisibilityVideoFreeze"), "video freeze must be wired to visibilitychange");
 });
 
 test("package manifest: declares DSH 0.3 compatibility without internal client modules", async () => {

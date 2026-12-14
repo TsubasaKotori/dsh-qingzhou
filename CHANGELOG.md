@@ -6,6 +6,20 @@
 
 ---
 
+## v1.3.0 (2026-12-14) — 通用性能套件：媒体懒加载 + 面板隔离 + 空闲暂停 + 流式降级 + 切换静默 + 内存提示
+- **需求**：用户要求借鉴社区插件（`dsh-perf-boost` 等）并自研，新增六项「纯外挂、零侵入、`ctx.effect` 注册与清理、不兼容静默降级」的深度优化，拆成独立开关放进「高级与实验性设置」，默认开启低风险项：① 图片 `loading=lazy`/`decoding=async` + 后台视频暂停；② 面板自身 `contain: strict`；③ 20s 无交互降帧/暂停非核心 loading 动画（不能劫持官方 rAF）；④ 流式输出时给主容器加临时类名并降低非活动区重绘（结束防抖 1000ms）；⑤ 切换会话后 200ms 内不做 DOM 扫描，仅对历史 `<pre>` 延迟解析；⑥ `performance.memory` 连续增长时在面板低调提示「建议软刷新」。
+- **改了什么**（`lib/client.js` + `lib/config-store.js`；host 路由/API/存储零改动，无需重启 DSH）：
+  - 新增 §2.7 通用性能套件：`mediaGuard` / `idleGuard` / `streamGuard` 三个控制器，含 `freezeVideos`、`scanLazyMedia`、`startMediaGuard`/`stopMediaGuard`、`startIdleGuard`/`stopIdleGuard`、`streamObserverCallback`、`isStreamingActive`、`isSessionQuietWindow`、`syncGeneralPerf()` 与 `teardownGeneralPerf()`；全部经 `ctx.effect` 注册，卸载时断开观察器/事件监听、清空定时器、移除 `data-dsh-qingzhou-*` 属性与懒加载属性。
+  - **媒体懒加载与视频冻结**：`MutationObserver(document.body)` 800ms 防抖扫描新增 `<img>`，动态补 `loading="lazy"`、`decoding="async"` 并打 `data-dsh-qingzhou-lazy` 标记（卸载时移除）；`visibilitychange` 隐藏时遍历全部 `<video>` 调用 `.pause()`。
+  - **面板渲染隔离**：设置面板根节点加 `data-dsh-qingzhou-panel`，开关开启时加 `dsh-qingzhou-contain`；实测改用 **`contain: layout paint`** 而非 `contain: strict` —— 后者包含 size containment，会让自动高度容器（面板动态高度）塌陷为 0。
+  - **空闲降帧**：全局 `scroll/mousemove/keydown/pointerdown/touchstart/wheel`（passive + capture）刷新 20s 计时器；超时给面板加 `data-dsh-qingzhou-idle`，CSS 仅暂停面板内元素动画（`animation-play-state: paused`），任意交互立即恢复；**不触碰宿主 rAF**，也不影响聊天区动画。
+  - **流式静默降级**：`MutationObserver` 统计 500ms 窗口内新增节点数 ≥24 视为流式输出，给聊天滚动容器加 `data-dsh-qingzhou-streaming` 属性；宿主类名是构建哈希、不可依赖，因此 CSS 仅作用于内联样式特征（`[style*='backdrop-filter']` → `backdrop-filter: none`，`[style*='will-change']` → `will-change: auto`）；1000ms 无新增后移除；流式期间代码块扫描自动顺延，避免抢主线程。
+  - **会话切换静默**：同一次 mutation 批量移除 ≥24 节点视为切换/重渲染，记录 `quietUntil = now + 600ms`；`scheduleRowScan` / `scheduleCodeScan` 在静默窗口内自动延后，优先首屏渲染。历史 `<pre>` 的 `content-visibility` 因虚拟列表存在占位污染风险，明确**不做**（v1.2.2 的教训）。
+  - **内存软刷新提示**：面板挂载时以 15s 递归 `setTimeout`（非 `setInterval`，保持零常驻轮询）读取 `performance.memory`，连续 3 次增长时在面板顶部显示低调提示条「建议软刷新前端释放内存」，点击跳到「体检与快照」页；面板卸载或页面隐藏即停采样。
+  - **7 个独立开关**：`mediaLazyEnabled`、`videoPauseEnabled`、`panelContainEnabled`、`idleAnimPauseEnabled`、`streamDegradeEnabled`、`sessionSwitchGuardEnabled`、`memoryHintEnabled`，`DEFAULT_CONFIG` 全为 `true`、`sanitizeConfig` 布尔白名单；在「高级与实验性设置」抽屉内逐项可关，关闭面板隔离/空闲暂停/流式降级时对应 CSS 规则与属性同步移除。
+- **验证**：`node --check lib/client.js lib/config-store.js` 通过；`node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs` **19/19 通过**（`ctx.effect` 所有权断言由 2 升为 3；新增 v1.3.0 断言：懒加载/视频冻结/`contain: layout paint`/20s 空闲/流式标记/600ms 静默/15s 内存采样/生命周期函数）；zip 重打并解压复验 19/19。
+- **说明**：全部为渲染层外挂，不改变宿主 DOM 结构、不修改落盘数据、不新增 host 路由；任一机制在开关关闭或宿主不兼容时静默跳过；20s 空闲计时器只暂停本插件面板动画，内存提示只在面板打开时进行。
+
 ## v1.2.2 (2026-12-14) — 修复：快速上滑后 AI 回复整段消失（行级离屏与虚拟列表冲突）
 - **问题**：用户实测反馈：v1.2.1 下「快速向上滑动之后，AI 的回复突然全都消失了」。
 - **原因**：DSH 0.3 的聊天列表由 `@tanstack/react-virtual` 虚拟滚动驱动（overscan 3 + `ResizeObserver` 实测行高并缓存）。v1.2.0 给 `[data-chat-flow-key]` 行注入 `content-visibility: auto; contain-intrinsic-size: auto 96px`；快速滚动时行会短暂处在视口外，浏览器按 96px 占位高度参与布局，该占位被虚拟器的 `ResizeObserver` 记入尺寸缓存，污染偏移/锚点计算 → 快速上滑后虚拟器错位，表现为整段回复空白/消失。另外，看不见的行本来就被虚拟列表卸载，行级离屏纯属冗余。
