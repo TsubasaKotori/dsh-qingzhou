@@ -6,6 +6,16 @@
 
 ---
 
+## v1.3.2 (2026-12-14) — 节点构成诊断（只读）：先量化，再做任何优化
+- **事实澄清**：反编译 + 实测 DSH 0.3.0-alpha.1 聊天实现（`@deepseek-ai/dsh-client-ui-chat`）后确认：**官方对话消息行是全量挂载的，没有虚拟滚动**；唯一的 `@tanstack/react-virtual` 虚拟器只服务左侧「轮次轨道」的 10px 标记（`TURN_SPACING_PX = 10`、`overscan: 3`）。因此「8000+ DOM 是虚拟滚动缓冲」的判断是错的；纯 CSS `content-visibility` 既不能减少 DOM 节点数（React fiber / querySelectorAll 计数不变），又可能改变真实行高、与宿主分页锚点和滚动保持器冲突导致滚动跳跃——**本期不做隐藏优化**。
+- **新增（纯只读）**：设置 → 轻舟 → 体检与快照，新增「节点构成诊断（只读）」卡片：
+  - 总 DOM 节点数、`[data-chat-flow-key]` 消息行数、平均每行节点数；
+  - 节点最多的 10 行节点合计与占全页占比、聊天行节点占全页比例、最长行信息；
+  - 「滚动 5 秒采样」：`PerformanceObserver` 统计 5 秒内 Long Task 次数、总阻塞毫秒、最长单次；采样自动结束并刷新节点快照；
+  - 打开体检页自动刷新一次快照；全部经 `querySelectorAll` 只读，不写任何 DOM；采样器由 `teardownGeneralPerf()` 统一回收。
+- **改动**：`lib/client.js` 新增 `NODE_DIAG_SAMPLE_MS = 5000`、`collectNodeComposition()`、`startLongTaskSampling()`/`stopLongTaskSampling()` 与体检页卡片；版本号 1.3.2；`lib/config-store.js` 未改。
+- **验证**：`node --check lib/client.js` 通过；`node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs` → **19/19 通过**（新增 7 条 v1.3.2 断言，并修正 v1.2.2 注释中「虚拟列表」的错误描述）。
+
 ## v1.3.1 (2026-12-14) — 紧急热修：立即停止一切聊天 DOM 写入（AI 回复气泡消失事故）
 - **问题**：v1.3.0 安装后切换会话/重渲染时，**所有 AI 回复气泡消失，只剩「已完成」和用时**；初步定位为插件对官方 React 管理树内节点的直接写入（v1.2.x 起对聊天内 `<pre>` 做包裹/插入按钮/加类名，v1.3.0 又给聊天 `<img>` 写属性、给滚动容器写 `data-dsh-qingzhou-streaming`），导致 React 复用时真实 DOM 与虚拟 DOM 失配、子树被整体卸载。
 - **修复**：新增主开关 `CHAT_DOM_WRITES_ENABLED = false`，对 14 个会写聊天 DOM 的函数统一硬性短路——`cleanupRowClasses`、`ensureCodeWrapper`、`decorateCodeBlock`、`scanCodeBlocks`、`removeCodeOverflowUi`、`unwrapCodeBlock`、`cleanupOrphanCodeWrappers`、`cleanupAllCodeWrappers`、`startRowObserver`、`startResizeObserver`、`scheduleRowScan`、`scheduleCodeScan`、`scanLazyMedia`、`markStreaming`；流式降级 CSS 也同步失效（不再注入）。**不删除官方聊天节点的类名/属性、不包裹、不插入、不修改样式**，插件对聊天区回到纯只读观察。

@@ -429,8 +429,9 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("归档所选"), "v0.8.3 large-session picker must expose the archive-selected button");
   assert.ok(clientSrc.includes("active-session-guard"), "v0.8.3 picker must surface server-side active-session skips");
   // v1.2.2 generic frontend performance (machine independent, lifecycle-safe).
-  // Row-level content-visibility was removed on purpose: the host chat list is virtualized
-  // (@tanstack/react-virtual) and an intrinsic-size placeholder corrupted its measurements.
+  // Row-level content-visibility was removed on purpose: the official 0.3 chat rows are
+  // fully mounted (only the left turn rail is virtualized) and the host's paging/scroll
+  // anchors measure real row rects, so placeholder heights would make scrolling jump.
   assert.ok(!clientSrc.includes("contain-intrinsic-size: auto 96px"), "no row-level intrinsic-size rule may be injected");
   assert.ok(!clientSrc.includes("applyRowIsolation"), "row isolation must be gone (virtualized chat list)");
   assert.ok(!clientSrc.includes("ROW_CONTAINMENT_RULE"), "no row-level layout-containment rule may be injected");
@@ -464,6 +465,14 @@ test("client bundle: factory is side-effect free, only requires react, and apply
     "every chat-DOM writer must be guarded by the master switch"
   );
   assert.ok(clientSrc.includes("if (CHAT_DOM_WRITES_ENABLED && cfg.streamDegradeEnabled)"), "streaming CSS must stay defanged while chat writes are off");
+  // v1.3.2: doctor tab exposes read-only DOM composition diagnostics (never writes the chat DOM).
+  assert.ok(clientSrc.includes("节点构成诊断（只读）"), "doctor tab must render the node-composition card");
+  assert.ok(clientSrc.includes("collectNodeComposition"), "read-only composition collector must exist");
+  assert.ok(clientSrc.includes("startLongTaskSampling"), "5s long-task sampler must exist");
+  assert.ok(clientSrc.includes("NODE_DIAG_SAMPLE_MS = 5000"), "long-task sampling window must be 5s");
+  assert.ok(clientSrc.includes("data-chat-flow-key"), "diagnostics must count official chat flow rows");
+  assert.ok(clientSrc.includes("滚动 5 秒采样"), "sampling button must be wired in the UI");
+  assert.ok(clientSrc.includes("最长 10 行节点占比"), "longest-10-rows share must be reported");
 });
 
 test("package manifest: declares DSH 0.3 compatibility without internal client modules", async () => {
