@@ -6,6 +6,16 @@
 
 ---
 
+## v1.1.0 (2026-12-14) — 通用前端性能：容器级离屏 + 观察器节流 + 生命周期休眠
+- **需求**：用户要求插件内置「通用前端性能优化」机制，不依赖特定电脑，即插即用且零副作用：① `apply(ctx)` 执行时注入全局离屏渲染规则；② 所有 DOM 监听/采样必须 500–1000ms 防抖节流；③ 页面不可见或关闭面板时立刻注销后台采样，恢复可见时再启用；并要求使用官方 API 保证生命周期安全回收。
+- **改了什么**（仅 `lib/client.js`；host 与 P0 安全层零改动）：
+  - **容器级离屏**：`apply(ctx)` 内通过 `ctx.effect` 注册 watcher，从 `[role="main"]` 出发做有上限的广度遍历（≤1200 节点），选择 `scrollHeight > clientHeight + 240`、`overflow-y: auto|scroll` 且子元素 ≥ 8 的最优滚动容器，只给它加 `content-visibility: auto; contain-intrinsic-size: auto 200px`（不使用全页面通配符，避免样式匹配成本）；插件卸载/关闭开关时移除 class 与 style。
+  - **观察器节流**：`MutationObserver` 仅监听 `document.body` 的 `childList/subtree`，回调统一进 **800ms 防抖**（流式输出高频 mutation 时最多每 800ms 扫描一次）；面板内 longtask 采样合并为**每 500ms 一次**状态推送；dispose 时断开 observer 并清空全部定时器。
+  - **生命周期休眠**：`visibilitychange` 隐藏时暂停 LoAF 采样器（保留剩余采样时长）并断开离屏 watcher；可见时恢复；设置面板卸载时暂停采样，重新打开时按剩余时长恢复。
+  - 新增 `OFFSCREEN_CLASS` / `findChatScrollContainer` / `scheduleOffscreenScan` / `syncOffscreenWatcher` / `pauseGlobalLoaf` / `resumeGlobalLoafIfPaused`；`VERSION` 与 `package.json` → `1.1.0`。
+- **验证**：`node --check` 通过；`node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs` → **19/19 通过**；测试新增 v1.1.0 断言（容器规则两属性、800ms 防抖常量、暂停/恢复函数、`panelOpen` 挂载恢复、`setInterval` 仍为 0）。
+- **说明**：默认开启且受「离屏」开关控制（关闭即完全移除规则与 watcher）；不改变落盘日志、模型上下文或主题行为。
+
 ## v1.0.0 (2026-12-14) — 首个 fork 版本（基于上游 v0.9.4）
 - **背景**：版本号迭代过快（0.8.x → 0.9.4 在同一天内多次 +1），用户决定 fork 到自己的 GitHub 仓库长期维护，需要独立的命名与稳定的版本语义。
 - **改了什么**：

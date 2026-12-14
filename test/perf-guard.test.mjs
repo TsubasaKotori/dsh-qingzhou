@@ -417,10 +417,10 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   };
   const dispose = plugin.apply(ctx);
   assert.equal(typeof dispose, "function");
-  assert.equal(effects.length, 1, "CSS style element must be owned by ctx.effect");
-  assert.equal(typeof effects[0], "function");
+  assert.equal(effects.length, 2, "style element + v1.1.0 offscreen watcher must both be owned by ctx.effect");
+  for (const cleanup of effects) assert.equal(typeof cleanup, "function");
   dispose();
-  assert.deepEqual(disposeCalls.sort(), ["effect", "slot"]);
+  assert.deepEqual(disposeCalls.sort(), ["effect", "effect", "slot"]);
   assert.ok(clientSrc.includes("visibilitychange"), "hidden-page sampling pause must be wired");
   assert.ok(clientSrc.includes("installVisibilityPause"), "visibility pause helper must exist");
   assert.ok(clientSrc.includes("autoArchiveEnabled"), "auto archive toggle must be wired");
@@ -428,12 +428,21 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("doArchiveLargeSelected"), "v0.8.3 large-session picker must archive only the selected items");
   assert.ok(clientSrc.includes("归档所选"), "v0.8.3 large-session picker must expose the archive-selected button");
   assert.ok(clientSrc.includes("active-session-guard"), "v0.8.3 picker must surface server-side active-session skips");
+  // v1.1.0 generic frontend performance (machine independent, lifecycle-safe).
+  assert.ok(clientSrc.includes('"dsh-qingzhou-offscreen-container"'), "container-level offscreen class must exist");
+  assert.ok(clientSrc.includes("content-visibility: auto; contain-intrinsic-size: auto 200px"), "container rule must set both properties");
+  assert.ok(clientSrc.includes("findChatScrollContainer"), "scroll-container discovery helper must exist");
+  assert.ok(clientSrc.includes("OFFSCREEN_SCAN_DEBOUNCE_MS = 800"), "discovery debounce must stay within 500-1000ms");
+  assert.ok(clientSrc.includes("pauseGlobalLoaf") && clientSrc.includes("resumeGlobalLoafIfPaused"), "sampler suspension/resume must exist");
+  assert.ok(clientSrc.includes("suspendOffscreenWatcher"), "offscreen watcher must be suspendable when hidden");
+  assert.ok(clientSrc.includes("panelOpen = true"), "settings panel mount must resume samplers");
+  assert.ok(!clientSrc.includes("setInterval("), "zero background polling must be preserved");
 });
 
 test("package manifest: declares DSH 0.3 compatibility without internal client modules", async () => {
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   // v0.9.0 is the security-hardening release; allow patch releases but never a downgrade.
-  assert.match(pkg.version, /^1\.0\.\d+$/, "manifest must stay on the 1.0.x fork release line");
+  assert.match(pkg.version, /^1\.\d+\.\d+$/, "manifest must stay on a 1.x fork release line");
   assert.equal(pkg.dsh.manifestVersion, 1);
   assert.equal(pkg.dsh.bundle.patch, "./cordis.patch.yml");
   assert.equal(pkg.dsh.client.platform, "web");
