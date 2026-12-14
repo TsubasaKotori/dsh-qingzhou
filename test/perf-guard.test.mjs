@@ -457,6 +457,13 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("memoryHintEnabled") && clientSrc.includes("MEMORY_HINT_INTERVAL_MS = 15000"), "memory hint must sample the renderer heap for a soft-reload suggestion");
   assert.ok(clientSrc.includes("syncGeneralPerf") && clientSrc.includes("teardownGeneralPerf"), "v1.3.0 suite must be lifecycle-owned (start/teardown)");
   assert.ok(clientSrc.includes("onVisibilityVideoFreeze"), "video freeze must be wired to visibilitychange");
+  // v1.3.1 hotfix: the renderer must never mutate nodes owned by the official chat list.
+  assert.ok(clientSrc.includes("CHAT_DOM_WRITES_ENABLED = false"), "chat-DOM writes must be hard-disabled");
+  assert.ok(
+    (clientSrc.match(/if \(!CHAT_DOM_WRITES_ENABLED\) return;/g) || []).length >= 12,
+    "every chat-DOM writer must be guarded by the master switch"
+  );
+  assert.ok(clientSrc.includes("if (CHAT_DOM_WRITES_ENABLED && cfg.streamDegradeEnabled)"), "streaming CSS must stay defanged while chat writes are off");
 });
 
 test("package manifest: declares DSH 0.3 compatibility without internal client modules", async () => {

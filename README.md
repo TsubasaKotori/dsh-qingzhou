@@ -87,6 +87,8 @@ dsh plugin --profile web add github:TsubasaKotori/dsh-qingzhou
 >
 > `v1.3.0` **通用性能套件（借鉴社区插件 + 自研）**：① 图片 `loading="lazy"`/`decoding="async"`，页面隐藏时暂停全部 `<video>`；② 设置面板根节点 `contain: layout paint`（刻意不用 `strict`，size containment 会让自动高度塌陷），面板内数据更新不触发聊天区重排；③ 20s 无交互暂停面板非核心动画（仅 CSS，绝不劫持宿主 rAF）；④ 流式输出时给聊天容器加 `data-dsh-qingzhou-streaming` 标记，仅降低重绘开销大的内联样式，结束 1s 防抖移除；⑤ 会话切换后 600ms 静默窗口内不扫描 DOM，优先首屏；⑥ 面板内 `performance.memory` 连续增长时低调提示「建议软刷新」，不自动刷新。六项全部为独立开关（「高级与实验性设置」内逐项可关），`ctx.effect` 托管、卸载全清理、不兼容静默降级。
 
+> `v1.3.1` **紧急热修**：v1.3.0 及更早版本对官方聊天 React 树内节点做过直接写入（包裹 `<pre>`、插入按钮、写 `<img>` 属性和流式标记），可能造成 AI 回复气泡消失。此版本起**插件永不再改聊天 DOM**：新增主开关强制所有聊天写入短路，只保留只读观察与「自身面板」优化；软刷新/重启后界面即恢复。
+
 ---
 
 ## 🔍 为什么 DSH 会越来越卡？（卡顿原理拆解）

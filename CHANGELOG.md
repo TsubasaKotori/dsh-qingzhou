@@ -6,6 +6,14 @@
 
 ---
 
+## v1.3.1 (2026-12-14) — 紧急热修：立即停止一切聊天 DOM 写入（AI 回复气泡消失事故）
+- **问题**：v1.3.0 安装后切换会话/重渲染时，**所有 AI 回复气泡消失，只剩「已完成」和用时**；初步定位为插件对官方 React 管理树内节点的直接写入（v1.2.x 起对聊天内 `<pre>` 做包裹/插入按钮/加类名，v1.3.0 又给聊天 `<img>` 写属性、给滚动容器写 `data-dsh-qingzhou-streaming`），导致 React 复用时真实 DOM 与虚拟 DOM 失配、子树被整体卸载。
+- **修复**：新增主开关 `CHAT_DOM_WRITES_ENABLED = false`，对 14 个会写聊天 DOM 的函数统一硬性短路——`cleanupRowClasses`、`ensureCodeWrapper`、`decorateCodeBlock`、`scanCodeBlocks`、`removeCodeOverflowUi`、`unwrapCodeBlock`、`cleanupOrphanCodeWrappers`、`cleanupAllCodeWrappers`、`startRowObserver`、`startResizeObserver`、`scheduleRowScan`、`scheduleCodeScan`、`scanLazyMedia`、`markStreaming`；流式降级 CSS 也同步失效（不再注入）。**不删除官方聊天节点的类名/属性、不包裹、不插入、不修改样式**，插件对聊天区回到纯只读观察。
+- **保留的只读/自属能力**：滚动让路（仅读 scrollTop/节流）、45s 深度休眠、面板 `contain: layout paint`、20s 空闲暂停（仅自身面板）、内存软刷新提示（仅面板）、后台 `<video>.pause()`（不改 DOM 结构/属性）；`ctx.effect` 卸载清理不变。
+- **恢复步骤**：软刷新前端界面（Ctrl+R）即可重建渲染树、清掉 v1.2.x/1.3.0 留下的包裹节点；如气泡仍不出现，重启 DSH 一次。
+- **验证**：`node --check lib/client.js` 通过；`node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs` 19/19 通过（新增 v1.3.1 断言：主开关为 false、≥12 处守卫、流式 CSS 失效）；zip v1.3.1 解压复验 19/19。
+- **后续**：官方虚拟列表内的任何 DOM 增强（代码块阅读器、懒加载、流式标记）暂停，直到有经过真机验证、不触碰 React 管理节点的替代方案（如纯 CSS 选择器或宿主官方 API）。
+
 ## v1.3.0 (2026-12-14) — 通用性能套件：媒体懒加载 + 面板隔离 + 空闲暂停 + 流式降级 + 切换静默 + 内存提示
 - **需求**：用户要求借鉴社区插件（`dsh-perf-boost` 等）并自研，新增六项「纯外挂、零侵入、`ctx.effect` 注册与清理、不兼容静默降级」的深度优化，拆成独立开关放进「高级与实验性设置」，默认开启低风险项：① 图片 `loading=lazy`/`decoding=async` + 后台视频暂停；② 面板自身 `contain: strict`；③ 20s 无交互降帧/暂停非核心 loading 动画（不能劫持官方 rAF）；④ 流式输出时给主容器加临时类名并降低非活动区重绘（结束防抖 1000ms）；⑤ 切换会话后 200ms 内不做 DOM 扫描，仅对历史 `<pre>` 延迟解析；⑥ `performance.memory` 连续增长时在面板低调提示「建议软刷新」。
 - **改了什么**（`lib/client.js` + `lib/config-store.js`；host 路由/API/存储零改动，无需重启 DSH）：
