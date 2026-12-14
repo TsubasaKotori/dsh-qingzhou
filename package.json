@@ -1,12 +1,12 @@
 {
-  "name": "dsh-light-guard",
-  "version": "0.7.9",
-  "author": "unifilitence",
+  "name": "dsh-qingzhou",
+  "version": "1.0.0",
+  "author": "dsh-qingzhou contributors",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
     "access": "public"
   },
-  "description": "Zero-polling performance guard, on-demand storage doctor, reversible session cold-archiver, and configurable transcript slimming for DeepSeek Harness (DSH).",
+  "description": "Qingzhou (dsh-qingzhou): zero-polling lightweight guard for DeepSeek Harness (DSH 0.3.x) — reversible session cold-archiver, on-demand storage & memory doctor, and pure-CSS offscreen optimization. Fork of dsh-light-guard, adapted for DSH 0.3.0-alpha.1.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -23,16 +23,17 @@
     "cordis.patch.yml",
     "icon.svg",
     "market/",
+    "docs/",
     "CHANGELOG.md",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/"
   },
   "engines": {
     "node": ">=20",
-    "dsh": ">=0.2.0-rc.1 <0.3.0-0"
+    "dsh": ">=0.3.0-alpha.1 <0.4.0-0"
   },
   "dsh": {
     "manifestVersion": 1,
@@ -42,8 +43,8 @@
     "client": {
       "platform": "web",
       "immediately": true,
-      "inject": [
-        "@deepseek-ai/dsh-api-session-controller"
+      "external": [
+        "@deepseek-ai/dsh-client-ui-primitives/client"
       ]
     }
   },
@@ -51,6 +52,7 @@
     "dsh",
     "dsh-plugin",
     "deepseek-harness",
+    "qingzhou",
     "performance",
     "archive",
     "lag",
@@ -58,14 +60,14 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/unifilitence/dsh-light-guard.git"
+    "url": "git+https://github.com/TsubasaKotori/dsh-qingzhou.git"
   },
-  "homepage": "https://github.com/unifilitence/dsh-light-guard#readme",
+  "homepage": "https://github.com/TsubasaKotori/dsh-qingzhou#readme",
   "bugs": {
-    "url": "https://github.com/unifilitence/dsh-light-guard/issues"
+    "url": "https://github.com/TsubasaKotori/dsh-qingzhou/issues"
   },
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.0.5"
+    "@deepseek-ai/cordis": "~4.2.0-alpha.4"
   }
 }

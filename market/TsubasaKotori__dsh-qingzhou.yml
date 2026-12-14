@@ -1,0 +1,8 @@
+# Entry for awesome-dsh-plugin catalog
+# Target path in registry: data/plugins/TsubasaKotori__dsh-qingzhou.yml
+url: https://github.com/TsubasaKotori/dsh-qingzhou
+name: TsubasaKotori/dsh-qingzhou
+category: ui
+description:
+  en: 'Qingzhou: zero-polling lightweight performance guard for DeepSeek Harness (DSH 0.3.x, adapted to 0.3.0-alpha.1) — reversible cold/hot session archiver via the official workspaceRegistry with title search, on-demand storage & memory doctor, plugin delta snapshots, and pure CSS offscreen optimization. Fork of dsh-light-guard.'
+  zh: '轻舟（dsh-qingzhou）：DSH 0.3.x 的轻量性能守护插件（已适配 0.3.0-alpha.1），零后台轮询的按需存储/内存体检、对接官方 workspaceRegistry 的可逆会话冷热归档与标题离线搜索、前后对比快照与纯 CSS 离屏优化；fork 自 dsh-light-guard。'

@@ -4,13 +4,16 @@ import { mkdtemp, mkdir, readFile, writeFile, utimes, stat, rm } from "node:fs/p
 import os from "node:os";
 import path from "node:path";
 
-import { PRESETS, applyPreset, readConfig, resolveDshHome, sanitizeConfig, writeConfig } from "../lib/config-store.js";
+import { DEFAULT_CONFIG, PRESETS, applyPreset, readConfig, resolveDshHome, sanitizeConfig, writeConfig } from "../lib/config-store.js";
 import { runFullScan, scanSessions, scanStorages } from "../lib/scanner.js";
 import { isSafeSegment, listArchive, previewArchive, restoreArchive, runArchive, syncArchiveCache } from "../lib/archiver.js";
 import { apply, registerRoutes } from "../lib/index.js";
 
+// M-2: every non-GET host request must carry the explicit anti-CSRF header.
+const MUTATION_HEADERS = Object.freeze({ "content-type": "application/json", "x-dsh-qingzhou": "1" });
+
 async function makeTempHome() {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "dsh-light-guard-test-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "dsh-qingzhou-test-"));
   await mkdir(path.join(dir, "sessions", "--WS--", "session-old-1"), { recursive: true });
   await mkdir(path.join(dir, "sessions", "--WS--", "session-active-1"), { recursive: true });
   await mkdir(path.join(dir, "storages", "heavy-plugin"), { recursive: true });
@@ -42,6 +45,12 @@ test("config-store: sanitizeConfig clamps invariants and persists atomically", a
     assert.equal(clean.expGpuLiteEnabled, true);
     assert.equal(clean.expUltraLeanEnabled, false);
     assert.equal(clean.expStreamCoalesceMs, 500, "expStreamCoalesceMs must clamp to <= 500");
+    assert.equal(clean.autoArchiveEnabled, false, "auto archive must default to OFF");
+    assert.equal(DEFAULT_CONFIG.autoArchiveEnabled, false);
+    const auto = sanitizeConfig({ autoArchiveEnabled: true, autoArchiveIdleDays: 99999, autoArchiveMaxSessions: 0 });
+    assert.equal(auto.autoArchiveEnabled, true);
+    assert.equal(auto.autoArchiveIdleDays, 3650, "idle days must clamp to the sane ceiling");
+    assert.equal(auto.autoArchiveMaxSessions, 1, "batch size must clamp to the sane floor");
 
     const light = applyPreset(clean, "light");
     assert.equal(light.preset, "light");
@@ -162,7 +171,7 @@ test("archiver: path guard, active-session guard, reversible archive and restore
   }
 });
 
-test("host routes: registerRoutes binds and disposes all 10 endpoints cleanly", async () => {
+test("host routes: registerRoutes binds and disposes all 11 endpoints cleanly", async () => {
   const home = await makeTempHome();
   try {
     const routes = new Map();
@@ -175,16 +184,28 @@ test("host routes: registerRoutes binds and disposes all 10 endpoints cleanly", 
       }
     };
     const dispose = registerRoutes(fakeConn, () => home);
-    assert.equal(routes.size, 10);
+    assert.equal(routes.size, 11);
 
-    const cfgRoute = routes.get("/api/dsh-light-guard/config");
-    const r1 = await cfgRoute.fetch(new Request("http://127.0.0.1/api/dsh-light-guard/config", { method: "GET" }));
+    const cfgRoute = routes.get("/api/dsh-qingzhou/config");
+    const r1 = await cfgRoute.fetch(new Request("http://127.0.0.1/api/dsh-qingzhou/config", { method: "GET" }));
     const j1 = await r1.json();
     assert.equal(j1.ok, true);
     assert.equal(j1.value.preset, "heavy");
+    assert.equal(j1.value.autoArchiveEnabled, false, "auto archive must be opt-in (default off)");
 
-    const scanRoute = routes.get("/api/dsh-light-guard/scan");
-    const r2 = await scanRoute.fetch(new Request("http://127.0.0.1/api/dsh-light-guard/scan", { method: "GET" }));
+    // Opt-in auto archive: enabling through the config route must persist (timer disposed below).
+    const enable = await cfgRoute.fetch(new Request("http://127.0.0.1/api/dsh-qingzhou/config", {
+      method: "PUT",
+      headers: MUTATION_HEADERS,
+      body: JSON.stringify({ value: { autoArchiveEnabled: true, autoArchiveIdleDays: 7, autoArchiveMaxSessions: 5 } })
+    }));
+    const jEnable = await enable.json();
+    assert.equal(jEnable.ok, true);
+    assert.equal(jEnable.value.autoArchiveEnabled, true, "auto archive toggle must persist");
+    assert.equal(jEnable.value.autoArchiveIdleDays, 7);
+
+    const scanRoute = routes.get("/api/dsh-qingzhou/scan");
+    const r2 = await scanRoute.fetch(new Request("http://127.0.0.1/api/dsh-qingzhou/scan", { method: "GET" }));
     const j2 = await r2.json();
     assert.equal(j2.ok, true);
     assert.equal(j2.report.sessions.totalCount, 2);
@@ -192,27 +213,30 @@ test("host routes: registerRoutes binds and disposes all 10 endpoints cleanly", 
     assert.ok(j2.report.hostMemory.rssMB > 0);
     assert.equal(typeof j2.report.hostMemory.heapUsedMB, "number");
     assert.equal(typeof j2.report.hostMemory.uptimeHours, "number");
+    assert.equal(j2.report.largeSessions.enabled, true);
+    assert.equal(j2.report.largeSessions.thresholdMB, 5);
+    assert.equal(j2.report.largeSessions.items.length, 0, "tiny sessions must not trip the large-session warning");
 
     // Negative path: open-folder rejects path traversal outside $DSH_HOME
-    const openRoute = routes.get("/api/dsh-light-guard/open-folder");
-    const badOpen = await openRoute.fetch(new Request("http://127.0.0.1/api/dsh-light-guard/open-folder", {
+    const openRoute = routes.get("/api/dsh-qingzhou/open-folder");
+    const badOpen = await openRoute.fetch(new Request("http://127.0.0.1/api/dsh-qingzhou/open-folder", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: MUTATION_HEADERS,
       body: JSON.stringify({ relPath: "../../Windows", dryRun: true })
     }));
     assert.equal(badOpen.status, 400);
-    const okOpen = await openRoute.fetch(new Request("http://127.0.0.1/api/dsh-light-guard/open-folder", {
+    const okOpen = await openRoute.fetch(new Request("http://127.0.0.1/api/dsh-qingzhou/open-folder", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: MUTATION_HEADERS,
       body: JSON.stringify({ relPath: "storages/heavy-plugin", dryRun: true })
     }));
     assert.equal(okOpen.status, 200);
 
     // Snapshot recorder
-    const snapRoute = routes.get("/api/dsh-light-guard/snapshot");
-    const rSnap = await snapRoute.fetch(new Request("http://127.0.0.1/api/dsh-light-guard/snapshot", {
+    const snapRoute = routes.get("/api/dsh-qingzhou/snapshot");
+    const rSnap = await snapRoute.fetch(new Request("http://127.0.0.1/api/dsh-qingzhou/snapshot", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: MUTATION_HEADERS,
       body: JSON.stringify({ label: "基线快照", domNodes: 1200, longTasks: 2, maxLtMs: 120 })
     }));
     const jSnap = await rSnap.json();
@@ -221,10 +245,10 @@ test("host routes: registerRoutes binds and disposes all 10 endpoints cleanly", 
     assert.equal(jSnap.snapshots[0].label, "基线快照");
 
     // Experimental hot-reload endpoint
-    const reloadRoute = routes.get("/api/dsh-light-guard/reload");
-    const rReload = await reloadRoute.fetch(new Request("http://127.0.0.1/api/dsh-light-guard/reload", {
+    const reloadRoute = routes.get("/api/dsh-qingzhou/reload");
+    const rReload = await reloadRoute.fetch(new Request("http://127.0.0.1/api/dsh-qingzhou/reload", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: MUTATION_HEADERS,
       body: "{}"
     }));
     const jReload = await rReload.json();
@@ -257,7 +281,7 @@ test("client bundle: parses as classic script and guards duplicate registration"
     }
   };
   fn(fakeWindow);
-  assert.equal(seen.has("dsh-light-guard"), true);
+  assert.equal(seen.has("dsh-qingzhou"), true);
   assert.doesNotThrow(() => fn(fakeWindow));
 });
 
@@ -301,7 +325,7 @@ test("resolveDshHome: env, baseDir, ~/.dsh fallback, and empty-home guards", asy
   }
 });
 
-test("apply(ctx): registers all 10 routes under strict Cordis Proxy without throwing on un-injected baseDir", async () => {
+test("apply(ctx): registers all 11 routes under strict Cordis Proxy without throwing on un-injected baseDir", async () => {
   const routes = new Map();
   const fakeConnection = {
     fetch: {
@@ -336,5 +360,105 @@ test("apply(ctx): registers all 10 routes under strict Cordis Proxy without thro
 
   assert.doesNotThrow(() => apply(ctx));
   assert.equal(warnings.length, 0, `unexpected warnings: ${warnings.join("; ")}`);
-  assert.equal(routes.size, 10, "all 10 host routes must register under strict Cordis Proxy");
+  assert.equal(routes.size, 11, "all 11 host routes must register under strict Cordis Proxy");
+});
+
+test("client bundle: factory is side-effect free, only requires react, and apply(ctx) owns cleanup", async () => {
+  const clientSrc = await readFile(new URL("../lib/client.js", import.meta.url), "utf8");
+  const fn = new Function("window", clientSrc);
+
+  // Capture the lazy factory exactly the way the DSH client-modules loader does.
+  let entry = null;
+  fn({ __ModuleLoader__: { load(e) { entry = e; } } });
+  assert.equal(entry.id, "dsh-qingzhou");
+  assert.equal(typeof entry.factory, "function");
+
+  // DSH 0.3 client factories must not require Harness-internal packages.
+  const required = [];
+  const requireStub = (spec) => {
+    required.push(spec);
+    if (spec === "react") {
+      return {
+        createElement: () => null,
+        useState: () => [null, () => {}],
+        useEffect: () => {},
+        useMemo: (factory) => factory(),
+        useRef: () => ({ current: null })
+      };
+    }
+    throw new Error(`unexpected require(${spec}) from the plugin factory`);
+  };
+  const plugin = entry.factory(requireStub);
+  assert.deepEqual(required, ["react"]);
+  assert.equal(plugin.name, "dsh-qingzhou");
+  assert.deepEqual(plugin.inject, ["slots"]);
+
+  // Services may only be touched inside apply(ctx), through Cordis disposers.
+  const effects = [];
+  const disposeCalls = [];
+  const slotsStub = {
+    inject(key, cb) {
+      assert.equal(key, "settings.section");
+      cb();
+    },
+    register(options, Component) {
+      assert.equal(options.name, "settings.section");
+      assert.equal(options.id, "dsh-qingzhou");
+      assert.equal(typeof Component, "function");
+      return () => disposeCalls.push("slot");
+    }
+  };
+  const ctx = {
+    get(name, fallback) { return name === "slots" ? slotsStub : fallback; },
+    effect(cb) {
+      effects.push(cb());
+      return () => disposeCalls.push("effect");
+    }
+  };
+  const dispose = plugin.apply(ctx);
+  assert.equal(typeof dispose, "function");
+  assert.equal(effects.length, 1, "CSS style element must be owned by ctx.effect");
+  assert.equal(typeof effects[0], "function");
+  dispose();
+  assert.deepEqual(disposeCalls.sort(), ["effect", "slot"]);
+  assert.ok(clientSrc.includes("visibilitychange"), "hidden-page sampling pause must be wired");
+  assert.ok(clientSrc.includes("installVisibilityPause"), "visibility pause helper must exist");
+  assert.ok(clientSrc.includes("autoArchiveEnabled"), "auto archive toggle must be wired");
+  assert.ok(clientSrc.includes("大会话明细"), "v0.8.3 large-session picker must render a detail list");
+  assert.ok(clientSrc.includes("doArchiveLargeSelected"), "v0.8.3 large-session picker must archive only the selected items");
+  assert.ok(clientSrc.includes("归档所选"), "v0.8.3 large-session picker must expose the archive-selected button");
+  assert.ok(clientSrc.includes("active-session-guard"), "v0.8.3 picker must surface server-side active-session skips");
+});
+
+test("package manifest: declares DSH 0.3 compatibility without internal client modules", async () => {
+  const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  // v0.9.0 is the security-hardening release; allow patch releases but never a downgrade.
+  assert.match(pkg.version, /^1\.0\.\d+$/, "manifest must stay on the 1.0.x fork release line");
+  assert.equal(pkg.dsh.manifestVersion, 1);
+  assert.equal(pkg.dsh.bundle.patch, "./cordis.patch.yml");
+  assert.equal(pkg.dsh.client.platform, "web");
+  assert.equal(pkg.dsh.client.immediately, true);
+  assert.equal(pkg.dsh.client.inject, undefined, "0.3 client rows need no internal package inject");
+  // 0.9 client rewrite may declare DSH-provided external client modules; they must
+  // stay on the `@deepseek-ai/...` boundary, never a private/local path.
+  if (pkg.dsh.client.external !== undefined) {
+    assert.ok(Array.isArray(pkg.dsh.client.external), "client.external must be an array when present");
+    for (const spec of pkg.dsh.client.external) {
+      assert.equal(typeof spec, "string");
+      assert.ok(spec.startsWith("@deepseek-ai/"), `unexpected external client module: ${String(spec)}`);
+    }
+  }
+  assert.equal(pkg.exports["./client"].default, "./lib/client.js");
+  assert.equal(pkg.engines.dsh, ">=0.3.0-alpha.1 <0.4.0-0", "fork engine range is pinned to the DSH 0.3 line");
+  assert.equal(pkg.peerDependencies["@deepseek-ai/cordis"], "~4.2.0-alpha.4");
+
+  // Host-side 0.3 contract regressions.
+  const [indexSrc, archiverSrc] = await Promise.all([
+    readFile(new URL("../lib/index.js", import.meta.url), "utf8"),
+    readFile(new URL("../lib/archiver.js", import.meta.url), "utf8")
+  ]);
+  assert.ok(indexSrc.includes("result.catch(() => {});"), "async connection.fetch disposers must be adopted");
+  assert.ok(archiverSrc.includes("stopActivity: true"), "0.3 archiveSession needs stopActivity for restored sessions");
+  assert.ok(indexSrc.includes("runAutoArchiveTick"), "opt-in auto archive tick must exist");
+  assert.ok(indexSrc.includes("autoArchiveEnabled"), "auto archive must be config-gated");
 });

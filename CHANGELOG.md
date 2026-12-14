@@ -6,6 +6,113 @@
 
 ---
 
+## v1.0.0 (2026-12-14) — 首个 fork 版本（基于上游 v0.9.4）
+- **背景**：版本号迭代过快（0.8.x → 0.9.4 在同一天内多次 +1），用户决定 fork 到自己的 GitHub 仓库长期维护，需要独立的命名与稳定的版本语义。
+- **改了什么**：
+  - 包名/市场名 → `dsh-qingzhou`（设置页显示名：**轻舟**）；API 路由前缀 → `/api/dsh-qingzhou/*`；变更路由头 → `x-dsh-qingzhou: 1`；cordis bundle id/name 同步；
+  - 版本号 `0.9.4` → **`1.0.0`**，作为 fork 首个版本；此后遵循 SemVer：PATCH=修复、MINOR=新功能、MAJOR=破坏性变更（配置结构 / 存储路径 / 最低 DSH 版本）；
+  - `engines.dsh` 收紧为 `>=0.3.0-alpha.1 <0.4.0-0`（fork 仅验证 DSH 0.3.0-alpha.1，不再声明 0.2.x 支持）；
+  - 存储目录**沿用** `$DSH_HOME/storages/dsh-light-guard/`（config.json 与 archive-index.json 原位复用，升级不丢配置与归档索引）；
+  - 文档：README 增加 fork 说明与与上游的关系；LICENSE 增加 fork 版权行；市场清单重命名为 `<owner>__dsh-qingzhou.yml`；
+  - `files` 补充 `docs/`（README 截图在 npm 包内可用）。
+- **测试**：`node --check` 通过；`node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs` → **19/19 通过**；打包解压复验 19/19。
+- **说明**：功能与上游 `v0.9.4` 完全一致，仅命名、版本、引擎范围与文档变化；已安装上游插件的用户建议先卸载再安装本 fork。
+
+## v0.9.4 (2026-12-14)
+- **需求**：用户指出：DSH 0.3 已不再提供流瘦身，而「高级参数」抽屉里唯一保留的「归档早于(天)」与「归档」页签的同名设置重复——直接移除整个「高级参数」区。
+- **改了什么**（仅 `lib/client.js` UI）：
+  - 删除「高级参数」折叠抽屉（含「旧参数仅作兼容保留，不再生效。」说明与重复的归档天数输入）与已无用的 `showAdv` state；
+  - 归档天数保留唯一入口：「归档」页签的「早于(天)」（持久化到 `cfg.archiveMinAgeDays`）；host 侧 `archiveMinAgeDays` 配置字段与 `/api/dsh-light-guard/archive/preview` 的默认值（`index.js:311`）保持不变；
+  - `VERSION` / `package.json` → `0.9.4`。
+- **测试**：`node --check` 通过；19/19 通过；打包解压复验 19/19。
+- **说明**：布局与 v0.9.3 一致，仅少一个折叠区；软刷新即生效。
+
+## v0.9.3 (2026-12-14)
+- **需求**：用户要求「文案瘦身：去掉所有不必要的解释和技术术语，确保整体看起来干净、克制」。
+- **改了什么**：仅改 `lib/client.js` 的界面文案（功能、布局、交互、host 与 P0 安全层全部不变）：
+  - 预设卡说明压缩到 10–16 字（如「只开离屏渲染与手动归档，不动消息流。」）；头部副标题去技术词 →「冷归档 · 内存排查 · 渲染优化」；KPI 标签精简为「DOM 节点 / 会话数 / 已归档 / 运行时长」；
+  - 大会话横幅、明细说明、按钮与 toast/错误文案统一去术语（如「正在安全冷归档…」→「正在归档…」、「已安全归档 N 个会话到 sessions-archive/…」→「已归档 N 个，可随时还原」）；页签改为「概览 / 体检 / 归档」；
+  - 内存归因建议、软刷新确认、实验性说明、快照/存储/归档各段说明均压到 1–2 句，移除「绝不虚构」「客观观测」「归因」等解释性措辞；「CSS 离屏」→「离屏」；
+  - `VERSION` / `package.json` → `0.9.3`。
+- **测试**：`node --check` 通过；`node --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs` → **19/19 通过**（「大会话明细」「归档所选」两条 UI 文案断言保留）。
+- **说明**：界面布局与 v0.8.3 完全一致，仅文案更克制；如需回退 v0.9.2 文案可切回 0.9.2 zip。
+
+## v0.9.2 (2026-12-14)
+- **需求**：用户真机体验后明确要求「恢复 0.8.3 的 UI」——v0.9.0/0.9.1 的官方化 + 信息收纳版不符合其使用偏好，需回退到 v0.8.3 的「性能座舱」布局。
+- **改了什么**：
+  - `lib/client.js` 的**界面层整体回退**到 v0.8.3：SVG 健康仪表盘 + 4 张场景预设卡（2×2）+ 实测减负效果卡 + 3 个分段页签 + 存储条形图 + 前后 Δ 快照 + 大会话内联勾选清单；文案、交互与 0.8.3 一致；
+  - **host 侧 P0 安全加固保持不变**（H-1 文件级 mtime 活跃判定、H-2 移动/注册表/索引顺序与回滚、`/archive/reconcile`、M-1 流式限长、M-2 变更路由校验、M-3 realpath、M-4 索引白名单、M-5 快照/配置 schema）；
+  - 客户端保留与该加固配套的最小安全层：POST 补 `x-dsh-light-guard: 1` 变更头（否则会命中 host M-2 的 403）、30s `AbortController` 超时（M-8）、GET 加 `cache:"no-store"`（T-1）、移除 `globalThis.__DSH_PERF_GUARD__*` 调试暴露（M-6）；
+  - `VERSION` / `package.json` → `0.9.2`；`dsh.client.external` 声明保留（0.9.x 组合机制，0.8.3 UI 不 require，无副作用）。
+- **测试**：`node --check` 通过；`node --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs` → **19/19 通过**；client 仍为 classic script、仅 `require("react")`、无 globalThis 暴露。
+- **说明**：v0.9.1（官方化 + 信息收纳 UI）的完整代码保留在 `dsh-light-guard-0.9.1-dsh0.3.0-adapted.zip` 与历史版本中，可随时切回；`.tmp-ui-client/smoke.cjs` 只针对 v0.9.1 结构，回退后不再适用。
+
+## v0.9.1 (2026-12-14)
+- **发现的问题 / 需求**：
+  - 用户真机使用 v0.9.0 后反馈设置页信息过载：4 张预设大卡平铺、实测减负效果大卡、重复免责声明占用大量空间，低频参数与实验性开关和高频开关混在一起，页面太长、重点不突出；
+  - 用户明确要求：「预设折叠成一行 + 弹窗」「只留高频操作与低频配置两个核心模块」「排障工具降级成底部小按钮」「所有卡片说明不超过两行、删掉重复免责声明」。
+- **改了什么**：
+  - **概览页信息收纳重构**：顶部一条状态栏（健康分 / 前端版本 / DOM / 会话 / 归档 / uptime + 立即体检 / 软刷新）；接着是「当前预设：X［更换］」+ 官方 Dialog（4 张预设卡，Esc / 点遮罩关闭、焦点回填触发钮）、高频操作卡（仅「离屏跳过渲染」「挂机减负模式」两个 Toggle，说明压缩为一行 caption + info 图标）、`details` 折叠的「高级与实验性设置（仅供排障与调优）」（默认归档早于天数、代码块限高与隔离、实验性开关；底部居中「30 秒卡顿脚本归因采样」「本插件后端模块热重载」ghost 文字按钮，热重载免责声明放进 hover `title`）；大会话预警与明细收进圆角外框 `details`；删除 4 张预设大卡、实测减负效果大卡与重复免责声明。
+  - **体检页 / 冷归档库页同步精简**：每块 1–2 行 caption + `details` 折叠；归档页保留筛选、预览、自动归档与检索还原全部能力。
+  - **逻辑零改动**：所有 handler、11 条 API、P0 安全加固、官方 `--dsw-alias-*` token 样式与 `LG*` 原生兜底全部保留，无硬编码浅色值；`VERSION` / `package.json` → `0.9.1`；顺手修正体检建议里过时的导航措辞（「概览与预设 → 实验性功能」→「概览 → 高级与实验性设置」）。
+- **测试**：`node --check` 通过；`node --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs` → **19/19 通过**；客户端 smoke（`.tmp-ui-client/smoke.cjs`）→ **SMOKE OK**（34 项断言 + 4 次 render PASS；handler 调用数 overview=12 / doctor=15 / archive=16 / overview+dialog=23）；`build.cjs` 复现校验 `identical to current lib/client.js: true`（最终 106,951 bytes / 2,148 行）。
+- **已知限制**：本机无真实 primitives 可验证（逻辑 mock + fallback，功能不受影响）；dev 环境 React 列表 key 警告（无功能影响）；`details name=` 排他折叠依赖较新 Chromium（Electron 满足）。
+
+## v0.9.0 (2026-12-14)
+- **发现的问题 / 需求**：
+  - 用户反馈设置页与官方 DSH 设置页风格差异大，希望「直接用官方那种页面」；
+  - `01-security-audit-and-fix-plan.md` 中 P0 项仍待落实：归档活跃判定依据「目录 mtime」（Windows 目录 mtime 不随文件追加更新，可误归档活跃会话）、归档先 detach 注册表再 move（move 失败会留「侧边栏幽灵会话」）、请求体先全量读取后判长（内存 DoS）、非 GET 路由缺 CSRF/Origin/Content-Type 校验（恶意网页可调用本机路由）、路径校验无 realpath（symlink/junction 可逃逸 DSH_HOME）、`archive-index.json` 条目无白名单校验（可被投毒导致渲染崩溃或越权）、客户端 `globalThis.__DSH_PERF_GUARD__*` 调试面暴露、fetch 无超时、快照与接口响应未归一化（异常数据可打崩面板）。
+- **改了什么**：
+  - **设置页 UI 官方化（v0.9.0 主线）**：`lib/client.js` 重写为官方设置页结构（title 18px/500 → section 28px 间距 → group 10px 间距 → 0.5px 描边 card → 16px 分隔 row），全部颜色/圆角改用 `--dsw-alias-*` / `--dsw-radius-*` token，暗色/亮色自适应；控件改用官方 primitives（`@deepseek-ai/dsh-client-ui-primitives/client` 的 Button / Switch / Input / SegmentedControl / Tag / Pill / StateDot），并在 `package.json` 声明 `dsh.client.external`；primitives 不可用时自动回退旧控件（不白屏）。三个视图（概览与预设 / 体检与快照 / 冷归档库）功能、中文文案与危险操作确认全部保留。
+  - **H-1 活跃判定修复**：归档前新增 `latestFileMtimeMs(dir, 5000)` 文件级最新 mtime 检查，目录 mtime 仅作 preview 预筛，执行端以真实文件写入时间为准，避免误归档正在写入的会话。
+  - **H-2 状态一致性修复**：`archive/run` 改为「校验 → 移动 → 解除侧边栏 → 写索引」，任一步失败自动回滚（含把目录移回活区）；`restore` 改为「移动 → 恢复侧边栏 → 删索引」，恢复失败把目录移回归档区；索引写失败不再被吞掉；新增 `POST /archive/reconcile`：仅凭 `sessions-archive/` 磁盘内容重建索引，修复历史版本可能遗留的幽灵会话/索引不一致。
+  - **M-1 请求体限长**：`readJsonBody` 改为 Content-Length 快速 413 + 流式累计超限取消，路由级上限（config 64KB、open-folder/reload 8KB、archive 系列 256KB）。
+  - **M-2 变更类路由校验**：新增 `assertMutationRequest`（`content-type` 非 `application/json` → 415；缺 `x-dsh-light-guard: 1` → 403；Origin 非本机回环 → 403），GET 路由不受影响。
+  - **M-3 真实路径校验**：新增 `assertRealInside`（`realpath` + 逐级 `lstat` 拒绝 symlink/junction），归档、还原、打开文件夹均以此为准。
+  - **M-4 索引白名单**：`readArchiveIndex` 对条目做 `normalizeEntry` 白名单清洗（workspace/sessionId 合法字符、数值有限、时间字符串等），`listArchive` 对字段做类型守卫，损坏/恶意索引不再抛 500。
+  - **M-5 快照/配置校验**：`config-store.sanitizeConfig` 增加 snapshots 条目 schema；客户端对 scan/preview/archive/snapshots 响应统一归一化，并在设置面板外层加 ErrorBoundary（异常时显示「清除插件缓存并刷新」按钮，不白屏）。
+  - **M-6 / M-8 / T-1 / T-2**：移除 `globalThis.__DSH_PERF_GUARD__*` 调试暴露（保留 factory 闭包内局部变量）；`apiGet`/`apiPost` 增加 30s AbortController 超时；GET 请求加 `cache: "no-store"`；`apiUrl` 优先取 `window.location.origin`。
+- **测试**：`node --check` 全部源文件通过；`node --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs` 全部通过（新增安全回归用例覆盖 H-1/H-2/M-1/M-2/M-3/M-4/M-5/reconcile/回滚）。已归档会话与旧配置文件保持向后兼容（sanitizeConfig 自动迁移）。
+- **已知限制**：M-7（`/snapshot` 内存预算）属 P1，未纳入本版；官方 primitives 的视觉效果需真机刷新/重启后确认（失败会自动回退旧控件，不影响功能）。
+
+## v0.8.3 (2026-12-14)
+- **发现的需求**：v0.8.1 的「单会话过大预警」只在概览页给出一条黄色提示，用户只知道「有 4 个大会话、共 56 MB」，却看不到具体是哪几个、也无法只归档其中一部分，只能跳到「归档」页签按天数/体积整批筛选。
+- **改了什么**：
+  - 概览页预警条下方新增 **大会话明细清单**：逐条列出超过 `sessionWarnMB` 阈值的会话（可读标题、所属工作区、闲置天数、体积、10 分钟内活跃标记），支持单条勾选 / 全选 / 清空；
+  - 新增「归档所选 N 个 (X MB)」按钮：只冷静归档勾选的会话（`archive/run` 逐条服务端校验路径与 10 分钟活跃保护），归档后自动刷新体检数据与冷归档库；
+  - 失败条目按原因汇总提示（`10 分钟内活跃` / `已在归档库` / `文件不存在` / `路径越界` / `豁免中` / `移动失败`），不会静默吞掉；
+  - 「批量筛选归档 →」仍保留，用于按天数/体积整批归档。
+- **测试**：`node --check` 全过；`node test/perf-guard.test.mjs`（`--test-isolation=none`）9/9 通过；新增清单接线断言，版本号 0.8.3。
+
+## v0.8.2 (2026-12-14)
+- **发现的问题**：DSH `0.3.0-alpha.1` 深色主题下，`--dsw-alias-brand-primary` 实际解析为近白色（`#f9fafb`）；插件却把它当作「主按钮 / 选中页签 / 当前生效标签」的填充色，文字又硬编码 `#ffffff`，于是暗色模式出现多处「白底白字」的空白块（立即体检、软刷新确认按钮、页签栏、预设卡「当前生效 ✓」等），内容无法阅读。
+- **改了什么**：
+  - 主按钮改用宿主语义色对 `--dsw-alias-button-primary-fill` + `--dsw-alias-label-primary-foreground`（亮色深底白字、暗色白底深字），两种主题对比度都正确；
+  - 页签改为宿主原生分段控件观感（容器 `--dsw-alias-bg-module-platform`，选中项 `--dsw-alias-bg-layer-3` + `--dsw-alias-border-l3` + `--dsw-alias-label-primary`，未选中 `--dsw-alias-label-secondary`），不再是实心品牌色块；
+  - 预设卡选中描边与「当前生效 ✓」标签改用 `--dsw-alias-state-business-primary`（主题蓝），暗色下不再出现白边/白底白字。
+- **测试**：`node --check` 全过；`node test/perf-guard.test.mjs`（`--test-isolation=none`）9/9 通过；版本号 0.8.2，测试断言同步。
+
+## v0.8.1 (2026-12-14)
+- **新增（默认关闭，需手动开启）**：
+  - **自动归档**：可选后台任务，每 30 分钟检查一次，仅归档「闲置超过 N 天」且不在 10 分钟活跃保护内的会话（只移不删、可一键还原），每轮最多 N 个；默认关闭，开关在设置页「归档」页签。
+  - **单会话过大预警**：体检接口按配置 `sessionWarnMB` 阈值返回 `largeSessions`，设置页概览顶部给出黄色提示条并可一键跳到冷归档页；同时写入体检 warnings。
+  - **切后台暂停采样**：页面 `visibilitychange` 隐藏时立即停止模块级 LoAF 采样器，避免后台窗口继续采样；重新显示不会自动开始（避免后台自启动）。
+- **修复/加固**：
+  - `config-store` 对未知字段继续安全忽略（`sanitizeConfig` 重建固定形状，旧配置合并写入时自动丢弃未知键），因此清理 `streamGuardEnabled`/`expStreamCoalesceMs` 不会引发兼容错误；两者暂保留在默认形状中并标注 deprecated。
+  - 自动归档定时器只在配置开启时创建，关闭配置或插件卸载/路由释放时 `clearInterval`；配置关闭后正在进行的 tick 也不会再执行下一轮。
+- **测试**：新增自动归档配置断言、scan 大会话字段断言、客户端可见性暂停与开关接线断言；`node test/perf-guard.test.mjs` 9/9 通过。
+
+## v0.8.0 (2026-12-14)
+- **发现的问题**：DSH 升级到 `0.3.0-alpha.1` 后，本插件被插件加载器的 `engines.dsh` 门槛判定为不兼容（原声明 `>=0.2.0-rc.1 <0.3.0-0`），整包不再加载；同时 `0.3.0` 收紧了客户端插件表面——插件工厂内不得再 `require()` Harness 内部客户端包（旧版补丁 `SessionEventStream` 的流瘦身因此失效），Host 侧也移除了 `baseDir` 服务、`connection.fetch.register` 返回异步 disposer、`archiveSession` 新增 `{ stopActivity }` 选项。
+- **改了什么**：
+  - `engines.dsh` 放宽为 `>=0.2.0-rc.1 <0.4.0-0`，并移除 `dsh.client.inject`（该字段只用于激活排序，0.3 起不必指向内部包）；`peerDependencies` 的 Cordis 对齐到 `~4.2.0-alpha.4`；
+  - 彻底下线跨版本不稳定的「会话流瘦身」：删除对 `SessionEventStream.follow/readPage` 的运行时补丁与全部相关 UI/统计，配置字段保留以兼容旧配置文件；设置页只保留零内部依赖的纯 CSS 项；
+  - 客户端副作用全部移入 `apply(ctx)` 并用 `ctx.effect`/返回 disposer 清理（样式节点、设置页 slot），插件工厂保持无副作用，符合 0.3 加载器要求；
+  - 主题变量迁移到 0.3 标准 token：`--dsh-border/surface/accent` → `--dsw-alias-border-l1/l2`、`--dsw-alias-bg-layer-1/l2`、`--dsw-alias-brand-primary`（均保留旧 token 兜底，深色/浅色主题自适应）；
+  - Host 侧兼容：`apply()` 在 `baseDir` 服务缺失时回退 `DSH_HOME`，`connection.fetch.register` 的异步 disposer 纳入清理并吞掉 rejection，还原归档时传入 `archiveSession(id, { stopActivity: true })` 规避活跃会话检查；
+  - 修正宿主代码注释与文档中遗留的 `dsh-perf-guard` 路由名，并同步更新 README/市场清单的 0.3.0 兼容说明。
+- **已知限制（待真机确认）**：`settings.section` 槽位、`/api` fetch 路由（含 `/api` 前缀）、`sessions/<workspace>/<sessionId>/session.v4.jsonl.zstd` 与 `storages/session_projcache/sessions/<id>.json` 布局已按 `0.3.0-alpha.1` 的驱动/契约静态核对通过；但本环境无法写入 profile 实装，真机加载与 CSS 离屏选择器（以 0.2.x DOM 类名为基准）仍需装到 profile 后确认——若 0.3 的 UI 类名有变化，CSS 优化会自动失效，不影响冷归档、体检面板与设置页。
+
 ## v0.7.9 (2026-12-09)
 - **发现的问题**（感谢 `@iridiumgit` 在 [Issue #2](https://github.com/unifilitence/dsh-light-guard/issues/2) 的精准排查）：`v0.7.8` 在 `lib/index.js` 的 `apply()` 中直接访问了未声明在 `inject` 列表里的 `scope.baseDir`；DSH 的 Cordis 上下文是严格 Proxy，访问未 inject 属性会直接抛出 `cannot get property "baseDir" without inject`，且被外层裸 `catch {}` 静默吞掉，导致全部 10 个宿主路由未注册（所有接口返回 404）。
 - **改了什么**：

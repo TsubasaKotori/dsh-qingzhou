@@ -1,7 +1,7 @@
-# dsh-light-guard bundle patch
-# Host half (lib/index.js) registers authenticated /api/dsh-light-guard/* routes.
+# dsh-qingzhou bundle patch
+# Host half (lib/index.js) registers authenticated /api/dsh-qingzhou/* routes.
 # Client half (lib/client.js) is discovered via package.json -> dsh.client.
 - insert:
-    - id: dsh-light-guard
-      name: dsh-light-guard
+    - id: dsh-qingzhou
+      name: dsh-qingzhou
       config: {}
