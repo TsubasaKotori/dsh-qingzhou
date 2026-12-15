@@ -102,13 +102,13 @@ dsh plugin remove dsh-qingzhou
 | 滚动让路 | 聊天滚动时暂停扫描，停止 200ms 后补一次 |
 | 后台深度休眠 | 隐藏 45 秒后停掉观察器和定时器，并清空 resource timing |
 | 内存提示 | 前端堆增长时提示软刷新 |
-| M2 工具步骤组离屏 | 仅 `[data-step-process]:not([hidden]):not([data-chat-paging-anchor])` 加 `content-visibility` 与 `contain-intrinsic-size: auto 48px`，选择器显式排除分页锚点、隐藏组、流式/运行中与末尾 8 行；默认开，独立熔断 |
-| M3 行级离屏（实验，v1.2.0 修正） | 与宿主二分查找一致的直接子代选择器，排除 group 行、分页锚点、流式/运行行与末尾 8 行；`contain-intrinsic-size: auto 240px`；默认 **off**，可选「自动（长会话，≥120 行）」或「手动（实验性）」；内置验收模式（只读埋点 + 一键导出报告），四场景回传前不翻默认；与 M2 互斥 |
+| M2 工具步骤组离屏 | 仅 `[data-step-process]:not([hidden]):not([data-chat-paging-anchor])` 加 `content-visibility` 与 `contain-intrinsic-size: auto 48px`，选择器显式排除分页锚点、隐藏组、流式/运行中；默认开，独立熔断 |
+| M3 行级离屏（实验，v1.2.0 修正） | 与宿主二分查找一致的直接子代选择器，排除 group 行、分页锚点、流式/运行行、`[data-chat-motion]` 过渡行与末尾 3 行；`contain-intrinsic-size: auto 240px`；默认 **off**，可选「自动（长会话，≥120 行）」或「手动（实验性）」；内置验收模式（只读埋点 + 一键导出报告），四场景回传前不翻默认；与 M2 互斥 |
 | M4 聊天容器 containment | 聊天流容器 `contain: layout style`，步骤组正文 `contain: layout paint`；纯 CSS，默认开 |
 | M6 媒体懒加载 / 视频暂停（v1.2.0） | 聊天流内 `<img>` 补 `loading="lazy"`/`decoding="async"`，用 `WeakMap` 记录原值并在卸载时精确还原；页面隐藏时暂停聊天区 `<video>`。默认开 |
 | M7 流式视图降级（v1.2.0） | 只读探测 `:has()` 与 `[data-chat-running]`，探测通过才注入，降低非活动行的 transition/animation/will-change；Tier1 默认开，Tier2（`backdrop-filter`/`filter` 降级）默认关 |
 | M5 数据窗口钳制（实验原型，v1.2.0） | 默认 **关**；`dsh.client.external` 声明后懒加载 `@deepseek-ai/dsh-api-session-controller`，把首页窗口 `maxMessages` 钳到 120，失败/卸载即 `delete` 还原。**需重装插件并重启 DSH 才生效**；开启后更早消息不再上翻加载 |
-| 结构异常自动禁用（G0） | 滚动跳变 >4px、锚点漂移 >2px、单次 layout-shift ≥0.05 或 1 秒累计 >0.1、行数断崖（≥20 掉到 <50%）、可见锚点 0 尺寸、注入后 4 秒行全消失 → 自动停用对应模块并提示；同会话连续 2 次熔断即冻结，需手动重新启用；归因优先级 M3 > M2 > M4 > M7 |
+| 结构异常自动禁用（G0） | 滚动跳变只记录为「提示（未熔断）」并触发 A/B 对照实验，任何模块不因单次跳变熔断；排除用户输入、切会话稳定期、分页/历史加载、流式、面板开关与 `overflow-anchor: none` 补偿。强证据才熔断：锚点漂移 >2px、单次 layout-shift ≥0.05 或 1 秒累计 >0.1、行数断崖（≥20 掉到 <50%）、可见锚点 0 尺寸、注入后 4 秒行全消失；同会话连续 2 次熔断即冻结，需手动重新启用（全局面仅一个入口）；归因优先级 M3 > M2 > M4 > M7 |
 
 ### 界面
 
@@ -150,7 +150,7 @@ DSH 0.3 的对话消息是**全量挂载**的，没有虚拟滚动。虚拟化�
 - **绝不修改 app.asar 文件**：不注入官方 bundle、不落盘打补丁。M5 是实验原型：仅在内存中 patch 官方 client 模块的 `SessionEventStream.prototype.open`，声明了 `dsh.client.external`、默认关、失败即静默降级、卸载 `delete` 还原；M6 对 `<img>` 的写入全部记录原值并在卸载时精确还原。
 - **绝不删除数据**：归档只做目录移动；还原是原位移回；索引损坏可以用 `archive/reconcile` 从磁盘重建。
 - **零常驻后台轮询**：默认 0 个常驻定时器，不做网络心跳；所有采样只在打开面板时按需进行，关闭面板或切到后台即回收。
-- **聊天 DOM 写入面被压到最小**：不包裹 `<pre>`、不插节点、不改类名；唯一的聊天属性写入是 M6 给 `<img>` 补 `loading`/`decoding`（记录原值、可精确还原）。M1/M2/M3/M4/M7 全部是纯 CSS 注入；绝不碰 scroller 的内联样式（尤其 `overflow-anchor`）。G0 只读守卫一旦检测到滚动跳变、锚点漂移、layout-shift、行数断崖或结构异常，就自动停用对应模块并提示，同会话连续 2 次熔断即冻结，绝不悄悄改坏页面。
+- **聊天 DOM 写入面被压到最小**：不包裹 `<pre>`、不插节点、不改类名；唯一的聊天属性写入是 M6 给 `<img>` 补 `loading`/`decoding`（记录原值、可精确还原）。M1/M2/M3/M4/M7 全部是纯 CSS 注入；绝不碰 scroller 的内联样式（尤其 `overflow-anchor`）。G0 只读守卫把滚动跳变降级为提示（并做 A/B 对照实验），只有锚点漂移、layout-shift、行数断崖、0 尺寸锚点、结构异常等强证据才停用对应模块；同会话连续 2 次熔断即冻结，绝不悄悄改坏页面。
 - **不碰你的凭据和配置**：只写 `$DSH_HOME/storages/dsh-light-guard/` 下插件自己的文件，不读写模型上下文、不改落盘日志。
 - **不采集、不上传**：所有统计都在本地渲染进程内完成，没有远程上报。
 
@@ -177,7 +177,7 @@ node --check lib/client.js
 node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs
 ```
 
-覆盖：host 路由（CSRF、限流、越界、索引白名单、归档回滚、只读健康对账）、配置存取与预设、客户端生命周期与清理、模块矩阵与 M5 外部声明、manifest 兼容性契约。发布包在 `dsh-light-guard-review/dsh-qingzhou-1.2.0-dsh0.3.0-adapted.zip`，实施记录在 `dsh-light-guard-review/03-implementation-verification.md`。
+覆盖：host 路由（CSRF、限流、越界、索引白名单、归档回滚、只读健康对账）、配置存取与预设、客户端生命周期与清理、模块矩阵与 M5 外部声明、manifest 兼容性契约。发布包在 `release/dsh-qingzhou-1.2.0-dsh0.3.0-adapted.zip`，实施记录在 `release/03-implementation-verification.md`。
 
 **致谢**：
 

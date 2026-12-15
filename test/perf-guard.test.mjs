@@ -492,8 +492,10 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes(":not(:has([data-streaming]))"), "M2/M3 selectors must exclude streaming rows");
   assert.ok(clientSrc.includes('M2_SELECTOR = "[data-step-process]:not([hidden]):not([data-chat-paging-anchor]):not(:has([data-chat-paging-anchor]))'), "M2 must use a narrow selector that excludes paging anchors");
   assert.ok(clientSrc.includes("contain-intrinsic-size: auto 48px"), "M2 must use an explicit intrinsic size");
-  assert.ok(clientSrc.includes('M3_ROW_SELECTOR = FLOW_SLOT_SELECTOR + " > [data-chat-flow-key]') && clientSrc.includes(":nth-last-child(-n+8)"), "M3 must mirror the host binary-search row set and skip the last 8 rows");
-  assert.ok(clientSrc.includes("contain-intrinsic-size: auto 200px"), "M3 must use an explicit intrinsic size");
+  assert.ok(clientSrc.includes('M3_ROW_SELECTOR = ":is(" + FLOW_SLOT_SELECTOR + ", [data-chat-flow]) > [data-chat-flow-key]'), "M3 must use the spike-corrected direct-child selector");
+  assert.ok(clientSrc.includes(":not([data-chat-motion])") && clientSrc.includes(":nth-last-child(-n+3)"), "M3 must exclude motion rows and the host binary-search tail of 3 rows");
+  assert.ok(clientSrc.includes("contain-intrinsic-size: auto 240px"), "M3 must use the spike-corrected 240px intrinsic size");
+  assert.ok(!clientSrc.includes(":nth-last-child(-n+8)"), "M3 must not reuse an M2-era last-8-row exclusion");
   assert.ok(clientSrc.includes("M3_MIN_ROWS = 120") && clientSrc.includes("M3_SETTLE_MS = 2000"), "M3 needs a row threshold and a session settle window");
   assert.ok(clientSrc.includes("M4_CSS") && clientSrc.includes("[data-step-process-body] { contain: layout paint; }"), "M4 must isolate flow/step containers without size containment");
   assert.ok(!clientSrc.includes("contain: size"), "size containment must never be injected (would collapse auto height)");
@@ -515,11 +517,11 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("dsh-qingzhou-progress") && clientSrc.includes('role: "progressbar"'), "scan/archive progress must be an indeterminate progressbar");
   assert.ok(clientSrc.includes("busyLabel(") && (clientSrc.match(/if \(busy\) return;/g) || []).length >= 4, "every archive/restore/search action must be duplicate-submit guarded");
   assert.ok(clientSrc.includes("disabled: !!busy") || clientSrc.includes("disabled: scanning || !!busy"), "busy guards must disable the action buttons");
-  assert.ok(clientSrc.includes("选择性侵入渲染优化（实验性）"), "selective intrusive group must render in the drawer");
-  assert.ok(clientSrc.includes("代码块限高（纯 CSS，默认开启）"), "pure-CSS code-block toggle must be labeled");
-  assert.ok(clientSrc.includes("工具步骤组离屏（默认开启，排除分页锚点）"), "M2 toggle must be labeled default-on with anchor exclusion");
-  assert.ok(clientSrc.includes("行级离屏（M3，实验性，默认关闭）"), "M3 toggle must stay labeled experimental/default-off");
-  assert.ok(clientSrc.includes("聊天容器 containment（M4，默认开启）"), "M4 toggle must be labeled default-on");
+  assert.ok(clientSrc.includes("页面渲染优化（实验）"), "selective intrusive group must render in the drawer");
+  assert.ok(clientSrc.includes("代码块限高") && clientSrc.includes("超长代码块自动限高"), "pure-CSS code-block toggle must be labeled");
+  assert.ok(clientSrc.includes("工具组离屏") && clientSrc.includes("屏幕外的工具步骤不再渲染"), "M2 toggle must be labeled with result-only copy");
+  assert.ok(clientSrc.includes("行级离屏（默认关）"), "M3 toggle must stay labeled default-off");
+  assert.ok(clientSrc.includes("聊天容器隔离"), "M4 toggle must be labeled default-on");
     // v1.0.1: preset cards must verify real config fields, not just the preset name.
     assert.ok(clientSrc.includes("presetMatchesConfig") && clientSrc.includes("presetValues") && clientSrc.includes("normalizePresetState"), "preset <-> config consistency helpers must exist");
     assert.ok(clientSrc.includes("isPresetActive"), "preset cards must derive active state from real config fields");
@@ -676,7 +678,9 @@ test("v1.2.0 config: experimental fields sanitize to their safe defaults", () =>
   assert.equal(bogus.acceptanceModeEnabled, false);
   assert.equal(bogus.dataWindowClampEnabled, false);
   assert.equal(bogus.streamCssTier2Enabled, true);
-  assert.equal(sanitizeConfig({ rowOffscreenEnabled: true }).rowOffscreenMode, "on", "v1.1.0 boolean migrates to on");
+  assert.equal(sanitizeConfig({ rowOffscreenEnabled: true }).rowOffscreenMode, "on", "v1.1.0 boolean true migrates to on");
+  assert.equal(sanitizeConfig({ rowOffscreenEnabled: false }).rowOffscreenMode, "off", "v1.1.0 boolean false migrates to off");
+  assert.equal(sanitizeConfig({}).rowOffscreenMode, "off", "missing legacy flag must stay off");
 });
 
 test("v1.2.0 module matrix: M1-M7 wiring, acceptance export, M5 external declaration", async () => {
@@ -720,10 +724,30 @@ test("v1.2.0 module matrix: M1-M7 wiring, acceptance export, M5 external declara
   ]) {
     assert.ok(clientSrc.includes(needle), "missing v1.2.0 client anchor: " + needle);
   }
-  assert.equal(clientSrc.split("选择性侵入渲染优化（实验性）").length - 1, 1, "module matrix must live in exactly one drawer block");
+  assert.equal(clientSrc.split("页面渲染优化（实验）").length - 1, 1, "module matrix must live in exactly one drawer block");
   const archiverSrc = await readFile(new URL("../lib/archiver.js", import.meta.url), "utf8");
   assert.ok(archiverSrc.includes("SESSION_ARCHIVE_OPTION_VARIANTS"), "A3 compatibility sentinel must try 0.3 option variants");
   assert.ok(archiverSrc.includes("stopActivity: true"), "A3 must keep the 0.3 archiveSession option");
   assert.ok(archiverSrc.includes("failureSummary"), "A2 must return an aggregated failure summary");
   assert.ok(archiverSrc.includes("invalidCount"), "A1 preview must report invalid segment counts");
+});
+
+test("v1.2.0 bugfix: single drawers, conservative G0 attribution, spike M3 selector", async () => {
+  const clientSrc = await readFile(new URL("../lib/client.js", import.meta.url), "utf8");
+  // Bug 1: one drawer block, one re-enable entry, one shared module-state source.
+  assert.equal(clientSrc.split("页面渲染优化（实验）").length - 1, 1, "exactly one intrusive group must render");
+  assert.equal((clientSrc.match(/"全部重新启用"/g) || []).length, 1, "exactly one re-enable button must exist");
+  assert.ok(!clientSrc.includes("工具步骤组离屏（实验性，默认关闭）"), "contradictory stale M2 label must be gone");
+  // Bug 2: a scroll jump alone is only a hint; low-risk modules need corroborating evidence.
+  assert.ok(clientSrc.includes("GUARD_LOW_RISK"), "low-risk module set must exist");
+  assert.ok(clientSrc.includes("recordGuardWarning") && clientSrc.includes("startGuardControlTest"), "G0 must record warnings and run an A/B control window");
+  assert.ok(clientSrc.includes("仅记录，低风险模块不因单次跳变熔断"), "scroll jump must be downgraded to a hint");
+  assert.ok(!clientSrc.includes("检测到无输入滚动跳变"), "legacy jump-trip copy must be gone");
+  assert.ok(clientSrc.includes('overflowAnchor === "none"') && clientSrc.includes("skipMotionUntil") && clientSrc.includes("panelOpen"), "programmatic scroll contexts must be excluded");
+  assert.ok(clientSrc.includes("instr.warnings") && clientSrc.includes("提示（未熔断）"), "panel must render warnings as hints, not breakers");
+  assert.ok(clientSrc.includes("对照实验"), "A/B control evidence copy must be surfaced");
+  assert.ok(clientSrc.includes("layout-shift") && clientSrc.includes("anchor-drift") && clientSrc.includes("zero-size") && clientSrc.includes("row-cliff") && clientSrc.includes("structural"), "strong-evidence breaker paths must remain");
+  // M3 selector must match the spike corrected version.
+  assert.ok(clientSrc.includes(':is(" + FLOW_SLOT_SELECTOR + ", [data-chat-flow]) > [data-chat-flow-key]'), "M3 selector must be the spike-corrected direct-child form");
+  assert.ok(clientSrc.includes(":not([data-chat-motion])") && clientSrc.includes(":nth-last-child(-n+3)"), "M3 exclusions must match the spike");
 });

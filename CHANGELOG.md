@@ -5,7 +5,7 @@
 
 ---
 
-## v1.2.0 (2026-12-15) — 选择式侵入优化落地 + 数据健康与兼容兜底
+## v1.2.0 (2026-12-16) — 选择式侵入优化落地 + 数据健康与兼容兜底
 
 - **A 线（默认生效，只读/安全）**：
   - **A1 归档路径编码修复（P0）**：`isSafeSegment` 允许 `~`（DSH 对非 ASCII 路径段的转义，如 `--C-Users-11592-~U4E0B~U8F7D--`）与 Unicode 字符，上限 255；继续拒绝 `./..` 段、结尾点/空格、Windows 保留设备名（CON/PRN/AUX/NUL/COM1-9/LPT1-9）、分隔符与控制字符；`archive/preview` 同步做路径校验并在返回中给出 `invalidCount/invalidSample`，避免"预检通过、执行拒绝"。
@@ -16,12 +16,14 @@
   - 保留 M1 代码块限高、M2 工具组离屏、M4 容器 containment（默认开，行为同 v1.1.0）。
   - **M6 媒体懒加载 + 后台视频暂停（默认开）**：对聊天流内 `<img>` 追加 `loading="lazy"`/`decoding="async"`，用 `WeakMap` 记录原始属性并在卸载时逐项精确还原（不再误删宿主属性）；`visibilitychange` 隐藏时暂停聊天区 `<video>` 释放解码器。
   - **M7 流式视图降级（Tier1 默认开）**：只读探测 `CSS.supports("selector(:has(*))")` 与 `[data-chat-running]`，探测通过才注入 `:has()` 规则，降低非活动行的 transition/animation/will-change 开销；探测不到不注入。Tier2（`backdrop-filter/filter` 降级）默认关。流式开始时若样式尚未注入则补注入一次（晚挂载自愈）。
-  - **M3 行级离屏（修正版，默认关）**：改为与宿主二分查找一致的直接子代选择器，排除 group 行、分页锚点、流式/运行行与末尾 8 行；`contain-intrinsic-size: auto 240px`；提供「自动（长会话，≥120 行）」与「手动（实验性）」两种 opt-in，默认 `off`。内置**验收模式**：只读埋点 + 一键导出 JSON 报告，等四场景（切会话恢复 / 上翻分页 / 流式 / 快滚回滚）GUI 回传后再决定是否翻默认。
+  - **M3 行级离屏（修正版，默认关）**：改为与宿主二分查找一致的直接子代选择器，排除 group 行、分页锚点、流式/运行行、`[data-chat-motion]` 过渡行与末尾 3 行；`contain-intrinsic-size: auto 240px`；提供「自动（长会话，≥120 行）」与「手动（实验性）」两种 opt-in，默认 `off`。内置**验收模式**：只读埋点 + 一键导出 JSON 报告，等四场景（切会话恢复 / 上翻分页 / 流式 / 快滚回滚）GUI 回传后再决定是否翻默认。
   - **M5 数据窗口钳制（实验原型，默认关）**：新增 `dsh.client.external: ["@deepseek-ai/dsh-api-session-controller"]`，懒加载该模块并 patch `SessionEventStream.prototype.open`，把首页窗口 `maxMessages` 钳制到 120（`turnWindow` 同步收敛）；仅在自身描述符带 `Symbol.for("dsh-qingzhou.m5.clamp.v1")` 时 `delete` 还原，模块缺失/无 open/patch 抛错均静默降级并在 UI 显示原因。面板明示"钳制后更早消息不再上翻加载"。该清单变更需要**重装插件并重启 DSH**才生效。
-  - **M8、S1** 移入 backlog，不进本版。
-- **G0 熔断**：归因优先级调整为 **M3 > M2 > M4 > M7**；各模块独立探测/熔断/清理，总开关一键全关 M1-M7 回到纯只读诊断；卸载完整移除样式与 patch。
+- **M8、S1** 移入 backlog，不进本版。
+- **设置抽屉文案与层级精简（仅文案/布局，不改行为）**：删除顶部重复的模块矩阵行；模块区改为「页面渲染优化（实验）」+ 短标题 + 一行结果型说明 + 右侧开关/状态；技术实现词（选择器、`content-visibility`、`dsh.client.external`、`patch open()`、G0 判据、`:has()`、`data-step-process` 等）统一移入折叠「技术详情（排障用）」；底部橙色熔断长文替换为一行提示，规则明细收进折叠区；M3「验收模式 / 一键导出报告」与 M5/M7 状态字保留并压成单行；抽屉 269 行 → 160 行，一屏可看完核心开关。默认值、G0 阈值与归因、M3 模式、M5 patch、验收导出字段均未改动，测试断言同步更新为文案层。
+- **G0 熔断（发布前收紧，避免误杀）**：归因优先级 **M3 > M2 > M4 > M7**；滚动跳变只记录为「提示（未熔断）」并触发 A/B 对照实验（临时撤下 M2/M4，若仍跳变则不归因），任何模块都不会仅凭单次 scrollTop 跳变熔断；采样前排除用户输入窗口、切会话稳定期、分页/历史挂载（行数或 scrollHeight 变化）、流式输出、面板开关、宿主 `overflow-anchor: none` 补偿等程序性滚动；只有 layout-shift（单条 ≥0.05 或 1s 累计 >0.1）、锚点漂移 >2px、可见锚点 0 尺寸、行数断崖（≥20 掉到 <50%）、结构异常等强证据才熔断对应模块。面板把跳变降级为提示，熔断态与「全部重新启用」入口全局面仅一份。
+  - 各模块独立探测/熔断/清理；总开关一键全关 M1-M7 回到纯只读诊断；卸载完整移除样式与 patch。
 - **配置**：新增 `streamCssTier1Enabled`(true)、`streamCssTier2Enabled`(false)、`rowOffscreenMode`("off"|"auto"|"on"，兼容旧 `rowOffscreenEnabled`)、`acceptanceModeEnabled`(false)、`dataWindowClampEnabled`(false)；旧配置自动补齐。
-- **验证**：`node --check` 全通过；`npm test` → **25/25** 通过（新增 A1 非 ASCII 往返、A4 只读对账 fixture、模块矩阵/M5 外部声明、M3 模式与验收导出、配置默认值断言）。
+- **验证**：`node --check` 全通过；`npm test` → **26/26** 通过。新增覆盖：A1 非 ASCII/`~` 往返、A4 只读对账 fixture、M1-M7 模块矩阵与 M5 external、M3 模式与验收导出、配置默认值、M3 接入 spike 修正选择器、旧 `rowOffscreenEnabled=false` 迁移为 `off`、发布前 bug 修复（单块抽屉 / 滚动跳变不误熔断 / 对照实验与程序性滚动排除）、设置抽屉文案层级断言。发布包解压复验 26/26。
 
 ---
 

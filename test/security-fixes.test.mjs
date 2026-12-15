@@ -1,7 +1,7 @@
 /**
  * Security regression tests for the P0 host-side fixes
  * (H-1 / H-2 / M-1 / M-2 / M-3 / M-4 / M-5) from
- * `dsh-light-guard-review/01-security-audit-and-fix-plan.md`.
+ * `release/01-security-audit-and-fix-plan.md`.
  *
  * These tests are deliberately self-contained: every case runs against a
  * throw-away home under `os.tmpdir()` and never touches the real $DSH_HOME.
