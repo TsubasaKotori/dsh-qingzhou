@@ -689,11 +689,11 @@ test("v1.2.0 module matrix: M1-M7 wiring, acceptance export, M5 external declara
     readFile(new URL("../package.json", import.meta.url), "utf8")
   ]);
   const pkg = JSON.parse(pkgRaw);
-  assert.equal(pkg.version, "1.2.0");
+  assert.equal(pkg.version, "1.2.1");
   assert.ok(Array.isArray(pkg.dsh.client.external), "M5 must declare dsh.client.external");
   assert.ok(pkg.dsh.client.external.includes("@deepseek-ai/dsh-api-session-controller"));
 
-  assert.match(clientSrc, /var VERSION = "1\.2\.0";/);
+  assert.match(clientSrc, /var VERSION = "1\.2\.1";/);
   const moduleCalls = clientSrc.match(/newIntrusiveModule\("m[1-7]"/g) || [];
   assert.equal(moduleCalls.length, 7, "all seven experiential modules must be registered");
   for (const needle of [

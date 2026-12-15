@@ -1,12 +1,12 @@
 {
   "name": "dsh-qingzhou",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "dsh-qingzhou contributors",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
     "access": "public"
   },
-  "description": "Qingzhou (dsh-qingzhou): zero-polling lightweight guard for DeepSeek Harness (DSH 0.3.x) — reversible session cold-archiver, on-demand storage & memory doctor, and pure-CSS offscreen optimization. Originally based on dsh-light-guard (MIT); independently maintained, adapted for DSH 0.3.0-alpha.1.",
+  "description": "Qingzhou (dsh-qingzhou): zero-polling lightweight guard for DeepSeek Harness — reversible session cold-archiver, on-demand storage & memory doctor, and pure-CSS offscreen optimization. Originally based on dsh-light-guard (MIT); independently maintained, with the tested DSH version range declared in engines.dsh.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

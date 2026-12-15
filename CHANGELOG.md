@@ -1,7 +1,16 @@
 # 更新日志 / Changelog
 
-> 轻舟（dsh-qingzhou）是面向 **DeepSeek Harness 0.3.x** 独立维护的性能护航插件，早期代码基线来自 [dsh-light-guard](https://github.com/unifilitence/dsh-light-guard)（MIT）。
+> 轻舟（dsh-qingzhou）是面向 **DeepSeek Harness** 独立维护的性能护航插件（已验证的 DSH 版本范围由 `engines.dsh` 声明，见 README 顶部），早期代码基线来自 [dsh-light-guard](https://github.com/unifilitence/dsh-light-guard)（MIT）。
 > 本文件只保留正式发布记录；v1.0.0 之前的迭代历史见 dsh-light-guard 仓库。
+
+---
+
+## v1.2.1 (2026-12-16) — 元数据与文案清理（无行为变更）
+
+- npm 包 `description` 去掉写死的 DSH 版本号，改为功能描述；DSH 兼容范围继续由 `engines.dsh: >=0.3.0-alpha.1 <0.4.0-0` 与 `dsh.manifestVersion` 声明，安装/激活时由 DSH 校验。
+- README 顶部标题改为中性表述；引擎行写全区间（含上界），标注「已验证线，随 DSH 新版本适配更新」。
+- 本文件顶部说明同步去掉「0.3.x」措辞。
+- 无代码/行为变更；`npm test` 26/26 通过（仅版本断言更新为 1.2.1）。
 
 ---
 

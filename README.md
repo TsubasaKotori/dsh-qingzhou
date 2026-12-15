@@ -2,11 +2,11 @@
 
 <h3>轻舟（dsh-qingzhou）</h3>
 
-<h4>专为 DeepSeek Harness 0.3+ 打造的可回滚性能优化与可逆冷归档插件</h4>
+<h4>为 DeepSeek Harness 打造的可回滚性能优化与可逆冷归档插件</h4>
 
-`engines.dsh: >=0.3.0-alpha.1` · 纯外挂 · 只读诊断优先 · 侵入优化全部可关可退
+`engines.dsh: >=0.3.0-alpha.1 <0.4.0-0`（已验证线，随 DSH 新版本适配更新） · 纯外挂 · 只读诊断优先 · 侵入优化全部可关可退
 
-<p>给 DSH 的聊天页减负：先量，再诊断，再动手。当前版本 v1.2.0，变更记录见 <a href="CHANGELOG.md">CHANGELOG.md</a>。</p>
+<p>给 DSH 的聊天页减负：先量，再诊断，再动手。当前版本 v1.2.1，变更记录见 <a href="CHANGELOG.md">CHANGELOG.md</a>。</p>
 
 </div>
 
