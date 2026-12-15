@@ -125,7 +125,7 @@ test("M-2: mutation routes reject simple/cross-site requests", async () => {
   const home = await makeHome();
   const { routes, dispose } = makeRoutes(home);
   try {
-    assert.equal(routes.size, 11, "all 11 routes must register");
+    assert.equal(routes.size, 12, "all 12 routes must register");
     const configRoute = routes.get("/api/dsh-qingzhou/config");
     const url = "http://127.0.0.1/api/dsh-qingzhou/config";
 

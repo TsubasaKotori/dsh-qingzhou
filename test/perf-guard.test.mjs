@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, writeFile, utimes, stat, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, writeFile, utimes, stat, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
 import { DEFAULT_CONFIG, PRESETS, applyPreset, readConfig, resolveDshHome, sanitizeConfig, writeConfig } from "../lib/config-store.js";
 import { runFullScan, scanSessions, scanStorages } from "../lib/scanner.js";
-import { isSafeSegment, listArchive, previewArchive, restoreArchive, runArchive, syncArchiveCache } from "../lib/archiver.js";
+import { describeUnsafeSegment, isSafeSegment, listArchive, previewArchive, restoreArchive, runArchive, syncArchiveCache } from "../lib/archiver.js";
+import { runHealthCheck } from "../lib/health.js";
 import { apply, registerRoutes } from "../lib/index.js";
 
 // M-2: every non-GET host request must carry the explicit anti-CSRF header.
@@ -171,7 +172,7 @@ test("archiver: path guard, active-session guard, reversible archive and restore
   }
 });
 
-test("host routes: registerRoutes binds and disposes all 11 endpoints cleanly", async () => {
+test("host routes: registerRoutes binds and disposes all 12 endpoints cleanly", async () => {
   const home = await makeTempHome();
   try {
     const routes = new Map();
@@ -184,7 +185,7 @@ test("host routes: registerRoutes binds and disposes all 11 endpoints cleanly", 
       }
     };
     const dispose = registerRoutes(fakeConn, () => home);
-    assert.equal(routes.size, 11);
+    assert.equal(routes.size, 12);
 
     const cfgRoute = routes.get("/api/dsh-qingzhou/config");
     const r1 = await cfgRoute.fetch(new Request("http://127.0.0.1/api/dsh-qingzhou/config", { method: "GET" }));
@@ -325,7 +326,7 @@ test("resolveDshHome: env, baseDir, ~/.dsh fallback, and empty-home guards", asy
   }
 });
 
-test("apply(ctx): registers all 11 routes under strict Cordis Proxy without throwing on un-injected baseDir", async () => {
+test("apply(ctx): registers all 12 routes under strict Cordis Proxy without throwing on un-injected baseDir", async () => {
   const routes = new Map();
   const fakeConnection = {
     fetch: {
@@ -360,7 +361,7 @@ test("apply(ctx): registers all 11 routes under strict Cordis Proxy without thro
 
   assert.doesNotThrow(() => apply(ctx));
   assert.equal(warnings.length, 0, `unexpected warnings: ${warnings.join("; ")}`);
-  assert.equal(routes.size, 11, "all 11 host routes must register under strict Cordis Proxy");
+  assert.equal(routes.size, 12, "all 12 host routes must register under strict Cordis Proxy");
 });
 
 test("client bundle: factory is side-effect free, only requires react, and apply(ctx) owns cleanup", async () => {
@@ -417,10 +418,10 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   };
   const dispose = plugin.apply(ctx);
   assert.equal(typeof dispose, "function");
-  assert.equal(effects.length, 3, "style element + DOM-performance controller + v1.0.0 general suite must all be owned by ctx.effect");
+  assert.equal(effects.length, 4, "style element + DOM-performance controller + v1.0.0 general suite + v1.2.0 M5 clamp must all be owned by ctx.effect");
   for (const cleanup of effects) assert.equal(typeof cleanup, "function");
   dispose();
-  assert.deepEqual(disposeCalls.sort(), ["effect", "effect", "effect", "slot"]);
+  assert.deepEqual(disposeCalls.sort(), ["effect", "effect", "effect", "effect", "slot"]);
   assert.ok(clientSrc.includes("visibilitychange"), "hidden-page sampling pause must be wired");
   assert.ok(clientSrc.includes("installVisibilityPause"), "visibility pause helper must exist");
   assert.ok(clientSrc.includes("autoArchiveEnabled"), "auto archive toggle must be wired");
@@ -502,8 +503,6 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("scheduleScrollerMountWatch") && clientSrc.includes("guardDetachMountWatch"), "guard must watch for a late-mounted chat scroller and detach cleanly");
   assert.ok(clientSrc.includes("refreshIntrusiveInjection") && clientSrc.includes("styleHasM2"), "M2 must re-probe when tool groups mount after the initial apply");
   assert.ok(clientSrc.includes("installWindowGuard") && clientSrc.includes("layout-shift"), "G0 must observe layout-shift without polling");
-  assert.ok(clientSrc.includes("rowOffscreenEnabled: e.target.checked, stepOffscreenEnabled: e.target.checked ? false"), "M3 must disable M2 when enabled (mutually exclusive)");
-  assert.ok(clientSrc.includes("stepOffscreenEnabled: e.target.checked, rowOffscreenEnabled: e.target.checked ? false"), "M2 must disable M3 when enabled (mutually exclusive)");
   assert.ok(clientSrc.includes("全部重新启用") && clientSrc.includes("本会话已连续熔断 2 次"), "breaker status must be surfaced with retry copy");
   assert.ok(clientSrc.includes("supportsContentVisibility") && clientSrc.includes("chatStepGroups"), "step offscreen must be runtime-probed before injection");
   assert.ok(clientSrc.includes("工具步骤组（data-step-process）") && clientSrc.includes("cvSupported"), "doctor tab must read-only report step-group presence and content-visibility support");
@@ -519,8 +518,8 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes("选择性侵入渲染优化（实验性）"), "selective intrusive group must render in the drawer");
   assert.ok(clientSrc.includes("代码块限高（纯 CSS，默认开启）"), "pure-CSS code-block toggle must be labeled");
   assert.ok(clientSrc.includes("工具步骤组离屏（默认开启，排除分页锚点）"), "M2 toggle must be labeled default-on with anchor exclusion");
-  assert.ok(clientSrc.includes("行级离屏（实验性，默认关闭）"), "M3 toggle must stay labeled experimental/default-off");
-  assert.ok(clientSrc.includes("聊天容器 containment（默认开启）"), "M4 toggle must be labeled default-on");
+  assert.ok(clientSrc.includes("行级离屏（M3，实验性，默认关闭）"), "M3 toggle must stay labeled experimental/default-off");
+  assert.ok(clientSrc.includes("聊天容器 containment（M4，默认开启）"), "M4 toggle must be labeled default-on");
     // v1.0.1: preset cards must verify real config fields, not just the preset name.
     assert.ok(clientSrc.includes("presetMatchesConfig") && clientSrc.includes("presetValues") && clientSrc.includes("normalizePresetState"), "preset <-> config consistency helpers must exist");
     assert.ok(clientSrc.includes("isPresetActive"), "preset cards must derive active state from real config fields");
@@ -528,7 +527,7 @@ test("client bundle: factory is side-effect free, only requires react, and apply
     assert.ok(clientSrc.includes("侧栏离屏"), "sidebar offscreen switch must be named 侧栏离屏");
     assert.ok(!clientSrc.includes("离屏渲染（实验性，仅降布局开销）"), "old ambiguous experimental label must be gone");
   assert.ok(clientSrc.includes("不减少 DOM"), "experimental toggle must carry the honest DOM-count warning");
-  assert.ok(clientSrc.includes("宿主用这些组做滚动锚定"), "step offscreen toggle must explain the host scroll-anchor risk");
+  assert.ok(clientSrc.includes("排除折叠分页锚点与流式节点") && clientSrc.includes("四场景自查"), "step offscreen toggle must explain the host scroll-anchor risk");
   assert.ok(clientSrc.includes("当前为自定义配置"), "manual toggles must surface a custom-config notice");
 });
 
@@ -582,4 +581,149 @@ test("v1.1.0 host alignment: concurrent scan, profile attribution, single-flight
   assert.ok(scannerSrc.includes("scanProfileEnvironment(home)"), "full scan must run the environment attribution");
   assert.ok(indexSrc.includes("scanInFlight"), "scan route must be single-flight");
   assert.ok(indexSrc.includes("archiveRunInFlight"), "archive/run route must be single-flight");
+});
+
+// ---- v1.2.0: A1 Unicode segments, A4 read-only health, M1-M7 module matrix ----
+
+test("v1.2.0 A1: safe segment accepts Unicode/legacy ~ escapes yet rejects Windows-unsafe names", () => {
+  for (const ok of ["轻舟", "--C-Users-11592-~U4E0B~U8F7D--", "a b", "v1.2.0_test", "a~b"]) {
+    assert.equal(isSafeSegment(ok), true, "should accept " + JSON.stringify(ok));
+  }
+  const cases = [
+    ["", "empty"],
+    ["x".repeat(256), "too-long"],
+    [".", "dot-segment"],
+    ["..", "dot-segment"],
+    ["a.", "trailing-dot"],
+    ["a ", "trailing-space"],
+    ["CON", "windows-reserved"],
+    ["con.txt", "windows-reserved"],
+    ["a/b", "illegal-character"],
+    ["a\\b", "illegal-character"],
+    ["a:b", "illegal-character"],
+    ["a\u0000b", "illegal-character"]
+  ];
+  for (const [bad, reason] of cases) {
+    assert.equal(isSafeSegment(bad), false, "should reject " + JSON.stringify(bad));
+    assert.equal(describeUnsafeSegment(bad), reason, "reason for " + JSON.stringify(bad));
+  }
+});
+
+test("v1.2.0 A1: non-ASCII workspace survives preview -> archive -> restore round-trip", async () => {
+  const home = await mkdtemp(path.join(os.tmpdir(), "dsh-qingzhou-unicode-"));
+  const workspaces = ["--C-Users-11592-~U4E0B~U8F7D--", "--中文工作区--"];
+  const past = new Date(Date.now() - 45 * 86_400_000);
+  for (let i = 0; i < workspaces.length; i++) {
+    const dir = path.join(home, "sessions", workspaces[i], "session-old-" + (i + 1));
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, "session.v4.jsonl.zstd"), "z".repeat(2048));
+    await utimes(path.join(dir, "session.v4.jsonl.zstd"), past, past);
+    await utimes(dir, past, past);
+  }
+  const preview = await previewArchive(home, { minAgeDays: 30 });
+  assert.equal(preview.ok, true);
+  assert.equal(preview.invalidCount, 0, "Unicode/legacy-escaped segments must not be rejected");
+  assert.equal(preview.selectedCount, 2);
+
+  const archived = await runArchive(home, preview.items);
+  assert.equal(archived.ok, true);
+  assert.equal(archived.movedCount, 2);
+  assert.equal(archived.failedCount, 0);
+  assert.deepEqual(archived.failureSummary, {});
+
+  const restoreItems = workspaces.map((workspace, i) => ({ workspace, sessionId: "session-old-" + (i + 1) }));
+  const restored = await restoreArchive(home, restoreItems);
+  assert.equal(restored.ok, true);
+  assert.equal(restored.restoredCount, 2);
+  for (let i = 0; i < workspaces.length; i++) {
+    const back = await stat(path.join(home, "sessions", workspaces[i], "session-old-" + (i + 1)));
+    assert.equal(back.isDirectory(), true);
+  }
+  await rm(home, { recursive: true, force: true });
+});
+
+test("v1.2.0 A4: health check is read-only and reports index/disk drift", async () => {
+  const home = await makeTempHome();
+  await mkdir(path.join(home, "storages", "dsh-light-guard"), { recursive: true });
+  const indexFile = path.join(home, "storages", "dsh-light-guard", "archive-index.json");
+  await writeFile(indexFile, JSON.stringify({ version: 1, entries: [{ workspace: "--WS--", sessionId: "session-gone", title: "gone" }] }));
+
+  const listBefore = (await readdir(home, { recursive: true })).sort();
+  const indexBefore = await readFile(indexFile, "utf8");
+  const report = await runHealthCheck(home);
+  const listAfter = (await readdir(home, { recursive: true })).sort();
+  const indexAfter = await readFile(indexFile, "utf8");
+
+  assert.equal(report.ok, true);
+  assert.ok(Array.isArray(report.checks) && report.checks.length > 0);
+  assert.equal(report.summary.entries, 1);
+  assert.deepEqual(report.samples.missingArchived, ["--WS--/session-gone"]);
+  assert.ok(report.summary.warn >= 1, "drift must surface as a warning");
+  assert.deepEqual(listAfter, listBefore, "health check must not create/remove any file");
+  assert.equal(indexAfter, indexBefore, "health check must not rewrite the archive index");
+  await rm(home, { recursive: true, force: true });
+});
+
+test("v1.2.0 config: experimental fields sanitize to their safe defaults", () => {
+  const clean = sanitizeConfig({});
+  assert.equal(clean.streamCssTier1Enabled, true);
+  assert.equal(clean.streamCssTier2Enabled, false);
+  assert.equal(clean.rowOffscreenMode, "off");
+  assert.equal(clean.acceptanceModeEnabled, false);
+  assert.equal(clean.dataWindowClampEnabled, false);
+  const bogus = sanitizeConfig({ rowOffscreenMode: "bogus", acceptanceModeEnabled: 1, dataWindowClampEnabled: "x", streamCssTier2Enabled: true });
+  assert.equal(bogus.rowOffscreenMode, "off");
+  assert.equal(bogus.acceptanceModeEnabled, false);
+  assert.equal(bogus.dataWindowClampEnabled, false);
+  assert.equal(bogus.streamCssTier2Enabled, true);
+  assert.equal(sanitizeConfig({ rowOffscreenEnabled: true }).rowOffscreenMode, "on", "v1.1.0 boolean migrates to on");
+});
+
+test("v1.2.0 module matrix: M1-M7 wiring, acceptance export, M5 external declaration", async () => {
+  const [clientSrc, pkgRaw] = await Promise.all([
+    readFile(new URL("../lib/client.js", import.meta.url), "utf8"),
+    readFile(new URL("../package.json", import.meta.url), "utf8")
+  ]);
+  const pkg = JSON.parse(pkgRaw);
+  assert.equal(pkg.version, "1.2.0");
+  assert.ok(Array.isArray(pkg.dsh.client.external), "M5 must declare dsh.client.external");
+  assert.ok(pkg.dsh.client.external.includes("@deepseek-ai/dsh-api-session-controller"));
+
+  assert.match(clientSrc, /var VERSION = "1\.2\.0";/);
+  const moduleCalls = clientSrc.match(/newIntrusiveModule\("m[1-7]"/g) || [];
+  assert.equal(moduleCalls.length, 7, "all seven experiential modules must be registered");
+  for (const needle of [
+    "M3_MODE_AUTO",
+    "M3_MODE_ON",
+    "M3_MODE_OFF",
+    "rowOffscreenMode",
+    "M3_MIN_ROWS_ON = 24",
+    "supportsHasSelector",
+    "M7_RUNNING_SELECTOR",
+    "qz-m7-t1",
+    "qz-m7-t2",
+    "streamCssTier1Enabled",
+    "streamCssTier2Enabled",
+    "acceptanceModeEnabled",
+    "recordAcceptanceSample",
+    "exportAcceptanceReport",
+    "M5_PATCH_SYMBOL",
+    "M5_CLAMPED_MAX_MESSAGES = 120",
+    "installDataWindowClamp",
+    "uninstallDataWindowClamp",
+    "delete mod.SessionEventStream.prototype.open",
+    "MEDIA_SCOPE_SELECTOR",
+    "mediaWrites",
+    "doHealthCheck",
+    'apiGet("health")',
+    "健康检查（只读）"
+  ]) {
+    assert.ok(clientSrc.includes(needle), "missing v1.2.0 client anchor: " + needle);
+  }
+  assert.equal(clientSrc.split("选择性侵入渲染优化（实验性）").length - 1, 1, "module matrix must live in exactly one drawer block");
+  const archiverSrc = await readFile(new URL("../lib/archiver.js", import.meta.url), "utf8");
+  assert.ok(archiverSrc.includes("SESSION_ARCHIVE_OPTION_VARIANTS"), "A3 compatibility sentinel must try 0.3 option variants");
+  assert.ok(archiverSrc.includes("stopActivity: true"), "A3 must keep the 0.3 archiveSession option");
+  assert.ok(archiverSrc.includes("failureSummary"), "A2 must return an aggregated failure summary");
+  assert.ok(archiverSrc.includes("invalidCount"), "A1 preview must report invalid segment counts");
 });

@@ -5,6 +5,26 @@
 
 ---
 
+## v1.2.0 (2026-12-15) — 选择式侵入优化落地 + 数据健康与兼容兜底
+
+- **A 线（默认生效，只读/安全）**：
+  - **A1 归档路径编码修复（P0）**：`isSafeSegment` 允许 `~`（DSH 对非 ASCII 路径段的转义，如 `--C-Users-11592-~U4E0B~U8F7D--`）与 Unicode 字符，上限 255；继续拒绝 `./..` 段、结尾点/空格、Windows 保留设备名（CON/PRN/AUX/NUL/COM1-9/LPT1-9）、分隔符与控制字符；`archive/preview` 同步做路径校验并在返回中给出 `invalidCount/invalidSample`，避免"预检通过、执行拒绝"。
+  - **A2 归档失败摘要**：`archive/run` 返回聚合 `failureSummary`；客户端归档成功提示同时展示失败条数与原因（活跃保护、路径越界、已归档等），不再只报成功。
+  - **A3 兼容哨兵扩展**：会话归档工具调用按 `SESSION_ARCHIVE_OPTION_VARIANTS`（`{stopActivity:true}`、`{activity:"stop"}`、两者并存）依次尝试，兼容 0.3.0-alpha.1 与后续构建；还原时同样做"重新归档后 attach"的兜底。
+  - **A4 数据健康检查（只读）**：新增 `lib/health.js` 与 `GET /health`；对账归档索引与归档目录（缺失/孤立/重复/非法段）、proj-cache 孤立文件、配置文件可读性、`sessions/` 目录名合规性。绝不修复、不移动、不改索引；面板新增「数据健康检查（只读）」卡片。
+- **P 线（渲染优化，模块化默认策略）**：
+  - 保留 M1 代码块限高、M2 工具组离屏、M4 容器 containment（默认开，行为同 v1.1.0）。
+  - **M6 媒体懒加载 + 后台视频暂停（默认开）**：对聊天流内 `<img>` 追加 `loading="lazy"`/`decoding="async"`，用 `WeakMap` 记录原始属性并在卸载时逐项精确还原（不再误删宿主属性）；`visibilitychange` 隐藏时暂停聊天区 `<video>` 释放解码器。
+  - **M7 流式视图降级（Tier1 默认开）**：只读探测 `CSS.supports("selector(:has(*))")` 与 `[data-chat-running]`，探测通过才注入 `:has()` 规则，降低非活动行的 transition/animation/will-change 开销；探测不到不注入。Tier2（`backdrop-filter/filter` 降级）默认关。流式开始时若样式尚未注入则补注入一次（晚挂载自愈）。
+  - **M3 行级离屏（修正版，默认关）**：改为与宿主二分查找一致的直接子代选择器，排除 group 行、分页锚点、流式/运行行与末尾 8 行；`contain-intrinsic-size: auto 240px`；提供「自动（长会话，≥120 行）」与「手动（实验性）」两种 opt-in，默认 `off`。内置**验收模式**：只读埋点 + 一键导出 JSON 报告，等四场景（切会话恢复 / 上翻分页 / 流式 / 快滚回滚）GUI 回传后再决定是否翻默认。
+  - **M5 数据窗口钳制（实验原型，默认关）**：新增 `dsh.client.external: ["@deepseek-ai/dsh-api-session-controller"]`，懒加载该模块并 patch `SessionEventStream.prototype.open`，把首页窗口 `maxMessages` 钳制到 120（`turnWindow` 同步收敛）；仅在自身描述符带 `Symbol.for("dsh-qingzhou.m5.clamp.v1")` 时 `delete` 还原，模块缺失/无 open/patch 抛错均静默降级并在 UI 显示原因。面板明示"钳制后更早消息不再上翻加载"。该清单变更需要**重装插件并重启 DSH**才生效。
+  - **M8、S1** 移入 backlog，不进本版。
+- **G0 熔断**：归因优先级调整为 **M3 > M2 > M4 > M7**；各模块独立探测/熔断/清理，总开关一键全关 M1-M7 回到纯只读诊断；卸载完整移除样式与 patch。
+- **配置**：新增 `streamCssTier1Enabled`(true)、`streamCssTier2Enabled`(false)、`rowOffscreenMode`("off"|"auto"|"on"，兼容旧 `rowOffscreenEnabled`)、`acceptanceModeEnabled`(false)、`dataWindowClampEnabled`(false)；旧配置自动补齐。
+- **验证**：`node --check` 全通过；`npm test` → **25/25** 通过（新增 A1 非 ASCII 往返、A4 只读对账 fixture、模块矩阵/M5 外部声明、M3 模式与验收导出、配置默认值断言）。
+
+---
+
 ## v1.1.0 (2026-12-15) — 模块化选择性侵入优化 + 可回滚熔断
 
 - **模块化拆分**：侵入渲染拆成 M1 代码块限高、M2 工具步骤组离屏、M3 行级离屏（实验）、M4 聊天容器 containment 四个模块；每个模块独立开关、独立只读探测、独立熔断、独立清理，全部经 `ctx.effect` 注册并在卸载时完整移除；M2 与 M3 互斥（M3 生效时 M2 自动让位）。

@@ -6,7 +6,7 @@
 
 `engines.dsh: >=0.3.0-alpha.1` · 纯外挂 · 只读诊断优先 · 侵入优化全部可关可退
 
-<p>给 DSH 的聊天页减负：先量，再诊断，再动手。当前版本 v1.1.0，变更记录见 <a href="CHANGELOG.md">CHANGELOG.md</a>。</p>
+<p>给 DSH 的聊天页减负：先量，再诊断，再动手。当前版本 v1.2.0，变更记录见 <a href="CHANGELOG.md">CHANGELOG.md</a>。</p>
 
 </div>
 
@@ -18,6 +18,7 @@
 - **揪出卡顿真凶**：点一下「立即体检」，只读看总 DOM、消息行数、平均每行节点、最长 10 行占比、聊天行占比，以及 5 秒长任务阻塞采样。再点「节点构成诊断」，确认到底是什么占着你的渲染树。
 - **内存深度回收**：不干预官方 React 渲染，用软刷新释放前端内存；切到后台 45 秒后，自动停掉所有观察器与定时器，并清空 resource timing。
 - **可回滚的前端优化**：默认只开低风险项；侵入渲染拆成独立模块（M1 代码块限高、M2 工具步骤组离屏、M3 行级离屏实验、M4 容器 containment），每个模块独立开关、独立只读探测、独立熔断与清理，出现异常自动停用并提示，一键全关即回到纯只读诊断。
+- **数据健康对账（只读，v1.2.0）**：一键检查归档索引与归档目录是否一致、有没有孤立 proj-cache、配置是否可读、`sessions/` 目录名是否合规；只报告，不修复、不移动、不改索引。
 
 ---
 
@@ -85,7 +86,7 @@ dsh plugin remove dsh-qingzhou
 - 归档索引逐字段白名单；新增 `POST /archive/reconcile`，从归档树重建丢失的索引。
 - 归档、还原按「移动 → 写索引」的顺序执行，失败回滚，避免文件夹和索引对不上。
 - 快照逐字段白名单、最多 20 条；错误信息脱敏，不把原始异常丢给前端。
-- 路由共 11 条：`config`(GET/PUT/POST)、`scan`、`archive/list`、`archive/preview`、`archive/run`、`archive/restore`、`archive/sync-cache`、`archive/reconcile`、`open-folder`、`snapshot`、`reload`。
+- 路由共 12 条：`config`(GET/PUT/POST)、`scan`、`health`（v1.2.0 只读对账）、`archive/list`、`archive/preview`、`archive/run`、`archive/restore`、`archive/sync-cache`、`archive/reconcile`、`open-folder`、`snapshot`、`reload`。
 
 ### 渲染优化（都能关）
 
@@ -102,9 +103,12 @@ dsh plugin remove dsh-qingzhou
 | 后台深度休眠 | 隐藏 45 秒后停掉观察器和定时器，并清空 resource timing |
 | 内存提示 | 前端堆增长时提示软刷新 |
 | M2 工具步骤组离屏 | 仅 `[data-step-process]:not([hidden]):not([data-chat-paging-anchor])` 加 `content-visibility` 与 `contain-intrinsic-size: auto 48px`，选择器显式排除分页锚点、隐藏组、流式/运行中与末尾 8 行；默认开，独立熔断 |
-| M3 行级离屏（实验） | 对非分组行加 `content-visibility` 与 `contain-intrinsic-size: auto 200px`；默认关，实验区手动开；行数 ≥120 且稳定 2 秒才注入，流式/用户交互时暂缓、切会话后暂停 2 秒；与 M2 互斥 |
+| M3 行级离屏（实验，v1.2.0 修正） | 与宿主二分查找一致的直接子代选择器，排除 group 行、分页锚点、流式/运行行与末尾 8 行；`contain-intrinsic-size: auto 240px`；默认 **off**，可选「自动（长会话，≥120 行）」或「手动（实验性）」；内置验收模式（只读埋点 + 一键导出报告），四场景回传前不翻默认；与 M2 互斥 |
 | M4 聊天容器 containment | 聊天流容器 `contain: layout style`，步骤组正文 `contain: layout paint`；纯 CSS，默认开 |
-| 结构异常自动禁用（G0） | 滚动跳变 >4px、锚点漂移 >2px、单次 layout-shift ≥0.05 或 1 秒累计 >0.1、行数断崖（≥20 掉到 <50%）、可见锚点 0 尺寸、注入后 4 秒行全消失 → 自动停用对应模块并提示；同会话连续 2 次熔断即冻结，需手动重新启用 |
+| M6 媒体懒加载 / 视频暂停（v1.2.0） | 聊天流内 `<img>` 补 `loading="lazy"`/`decoding="async"`，用 `WeakMap` 记录原值并在卸载时精确还原；页面隐藏时暂停聊天区 `<video>`。默认开 |
+| M7 流式视图降级（v1.2.0） | 只读探测 `:has()` 与 `[data-chat-running]`，探测通过才注入，降低非活动行的 transition/animation/will-change；Tier1 默认开，Tier2（`backdrop-filter`/`filter` 降级）默认关 |
+| M5 数据窗口钳制（实验原型，v1.2.0） | 默认 **关**；`dsh.client.external` 声明后懒加载 `@deepseek-ai/dsh-api-session-controller`，把首页窗口 `maxMessages` 钳到 120，失败/卸载即 `delete` 还原。**需重装插件并重启 DSH 才生效**；开启后更早消息不再上翻加载 |
+| 结构异常自动禁用（G0） | 滚动跳变 >4px、锚点漂移 >2px、单次 layout-shift ≥0.05 或 1 秒累计 >0.1、行数断崖（≥20 掉到 <50%）、可见锚点 0 尺寸、注入后 4 秒行全消失 → 自动停用对应模块并提示；同会话连续 2 次熔断即冻结，需手动重新启用；归因优先级 M3 > M2 > M4 > M7 |
 
 ### 界面
 
@@ -134,7 +138,8 @@ DSH 0.3 的对话消息是**全量挂载**的，没有虚拟滚动。虚拟化�
 ## 设置项
 
 - **快捷开关**：侧栏离屏（侧边栏会话行离屏）、挂机减负（暂停 spinner 类动画、滚动改为瞬时）。「重度长会话」预设会同时开这两项。
-- **高级与实验性设置**（默认折叠）：实验性渲染优化组（总开关 / M1 代码块纯 CSS 限高（默认开）/ M2 工具步骤组离屏（默认开）/ M3 行级离屏（实验，默认关）/ M4 聊天容器 containment（默认开）/ 结构异常自动禁用（G0，默认开））、媒体懒加载、后台视频暂停、面板渲染隔离、空闲动画暂停、流式输出降级、会话切换静默、内存提示。都能逐项关、即时生效；M2 与 M3 互斥；任一模块触发熔断会自动停用该模块并在面板提示，可手动重新启用。
+- **高级与实验性设置**（默认折叠）：实验性渲染优化组（总开关 / M1 代码块纯 CSS 限高（默认开）/ M2 工具步骤组离屏（默认开）/ M3 行级离屏（默认关；自动或手动 opt-in + 验收模式与一键导出）/ M4 聊天容器 containment（默认开）/ M5 数据窗口钳制原型（默认关，需重装生效）/ M6 媒体懒加载与视频暂停（默认开）/ M7 Tier1 流式视图降级（默认开，Tier2 默认关）/ 结构异常自动禁用（G0，默认开））、媒体懒加载、后台视频暂停、面板渲染隔离、空闲动画暂停、流式输出降级、会话切换静默、内存提示。都能逐项关、即时生效；M2 与 M3 互斥；任一模块触发熔断会自动停用该模块并在面板提示，可手动重新启用；总开关一键全关 M1-M7。
+- **数据健康检查**：体检页「数据健康检查（只读）」卡片，一键对账索引/目录/proj-cache/配置；结果只展示，修复仍走显式操作（归档预览、`archive/reconcile` 等）。
 
 ---
 
@@ -142,10 +147,10 @@ DSH 0.3 的对话消息是**全量挂载**的，没有虚拟滚动。虚拟化�
 
 这个插件刻意没有做以下事情，用起来可以放心：
 
-- **绝不修改 app.asar**：不注入官方 bundle、不打补丁、不 require 客户端内部模块。
+- **绝不修改 app.asar 文件**：不注入官方 bundle、不落盘打补丁。M5 是实验原型：仅在内存中 patch 官方 client 模块的 `SessionEventStream.prototype.open`，声明了 `dsh.client.external`、默认关、失败即静默降级、卸载 `delete` 还原；M6 对 `<img>` 的写入全部记录原值并在卸载时精确还原。
 - **绝不删除数据**：归档只做目录移动；还原是原位移回；索引损坏可以用 `archive/reconcile` 从磁盘重建。
 - **零常驻后台轮询**：默认 0 个常驻定时器，不做网络心跳；所有采样只在打开面板时按需进行，关闭面板或切到后台即回收。
-- **聊天 DOM 不做 JS 写入**：不包裹 `<pre>`、不插按钮、不改类名、不写 DOM 属性，也不碰 scroller 的内联样式（含 `overflow-anchor`）。渲染优化只有纯 CSS 注入，挂在总开关下；G0 只读守卫一旦检测到滚动跳变、锚点漂移、layout-shift、行数断崖或结构异常，就自动停用对应模块并提示，同会话连续 2 次熔断即冻结，绝不悄悄改坏页面。
+- **聊天 DOM 写入面被压到最小**：不包裹 `<pre>`、不插节点、不改类名；唯一的聊天属性写入是 M6 给 `<img>` 补 `loading`/`decoding`（记录原值、可精确还原）。M1/M2/M3/M4/M7 全部是纯 CSS 注入；绝不碰 scroller 的内联样式（尤其 `overflow-anchor`）。G0 只读守卫一旦检测到滚动跳变、锚点漂移、layout-shift、行数断崖或结构异常，就自动停用对应模块并提示，同会话连续 2 次熔断即冻结，绝不悄悄改坏页面。
 - **不碰你的凭据和配置**：只写 `$DSH_HOME/storages/dsh-light-guard/` 下插件自己的文件，不读写模型上下文、不改落盘日志。
 - **不采集、不上传**：所有统计都在本地渲染进程内完成，没有远程上报。
 
@@ -154,7 +159,8 @@ DSH 0.3 的对话消息是**全量挂载**的，没有虚拟滚动。虚拟化�
 ## 已知边界
 
 - 消息全量挂载是官方行为，插件不改；要减节点只能软刷新或归档。
-- 选择性离屏只省布局开销、不减少 DOM 节点数；M2 工具步骤组离屏默认开（已排除分页锚点与流式行），M3 行级离屏默认关、仅在实验区手动开启；两者都依赖宿主 DOM 结构，DSH 升级后可能自动降级或熔断；代码块限高是纯 CSS 滚动容器，不改节点结构。
+- 选择性离屏只省布局开销、不减少 DOM 节点数；M2 默认开（已排除分页锚点与流式行），M3 默认关、需在实验区 opt-in（自动/手动）并通过四场景验收；两者都依赖宿主 DOM 结构，DSH 升级后可能自动降级或熔断；代码块限高是纯 CSS 滚动容器，不改节点结构。
+- M5 是实验原型：开启后首页窗口被钳制到 120 条，更早消息不再上翻加载；仅在声明 `dsh.client.external` 的重装/重启后生效，模块缺失或不兼容时面板显示「不可用」并保持关闭。
 - 归档只移动不删除，活跃会话有 10 分钟保护窗；是否活跃看文件 mtime，不看应用状态。
 - 沙箱环境跑测试请用 `--test-isolation=none`，`node --test test/` 的 spawn 可能被限制。
 
@@ -171,7 +177,7 @@ node --check lib/client.js
 node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs
 ```
 
-覆盖：host 路由（CSRF、限流、越界、索引白名单、归档回滚）、配置存取与预设、客户端生命周期与清理、manifest 兼容性契约。发布包在 `dsh-light-guard-review/dsh-qingzhou-1.1.0-dsh0.3.0-adapted.zip`，实施记录在 `dsh-light-guard-review/03-implementation-verification.md`。
+覆盖：host 路由（CSRF、限流、越界、索引白名单、归档回滚、只读健康对账）、配置存取与预设、客户端生命周期与清理、模块矩阵与 M5 外部声明、manifest 兼容性契约。发布包在 `dsh-light-guard-review/dsh-qingzhou-1.2.0-dsh0.3.0-adapted.zip`，实施记录在 `dsh-light-guard-review/03-implementation-verification.md`。
 
 **致谢**：
 
