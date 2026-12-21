@@ -125,7 +125,7 @@ test("M-2: mutation routes reject simple/cross-site requests", async () => {
   const home = await makeHome();
   const { routes, dispose } = makeRoutes(home);
   try {
-    assert.equal(routes.size, 12, "all 12 routes must register");
+    assert.equal(routes.size, 11, "all 11 routes must register (v1.3.0 removed /reload)");
     const configRoute = routes.get("/api/dsh-qingzhou/config");
     const url = "http://127.0.0.1/api/dsh-qingzhou/config";
 
@@ -136,7 +136,7 @@ test("M-2: mutation routes reject simple/cross-site requests", async () => {
 
     // Missing header -> 403 (this is what blocks cross-site "simple requests").
     const noHeader = await configRoute.fetch(new Request(url, {
-      method: "PUT",
+      method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ value: { maxMessages: 111 } })
     }));
@@ -145,7 +145,7 @@ test("M-2: mutation routes reject simple/cross-site requests", async () => {
 
     // Wrong content-type -> 415 (even with the header).
     const textPlain = await configRoute.fetch(new Request(url, {
-      method: "PUT",
+      method: "POST",
       headers: { "content-type": "text/plain", "x-dsh-qingzhou": "1" },
       body: "{}"
     }));
@@ -153,13 +153,13 @@ test("M-2: mutation routes reject simple/cross-site requests", async () => {
     assert.equal((await textPlain.json()).reason, "unsupported-media-type");
 
     // Cross-site Origin -> 403.
-    const badOrigin = await routeRequest(configRoute, "/api/dsh-qingzhou/config", "PUT",
+    const badOrigin = await routeRequest(configRoute, "/api/dsh-qingzhou/config", "POST",
       { value: { maxMessages: 112 } }, { origin: "https://evil.example" });
     assert.equal(badOrigin.status, 403);
     assert.equal((await badOrigin.json()).reason, "bad-origin");
 
     // Local Origin + header -> accepted, and the write actually persists.
-    const okRes = await routeRequest(configRoute, "/api/dsh-qingzhou/config", "PUT",
+    const okRes = await routeRequest(configRoute, "/api/dsh-qingzhou/config", "POST",
       { value: { maxMessages: 113 } }, { origin: "http://127.0.0.1:52825" });
     assert.equal(okRes.status, 200);
     assert.equal((await okRes.json()).value.maxMessages, 113);

@@ -5,6 +5,37 @@
 
 ---
 
+## v1.3.0 (2026-12-22) — 止血真生效 + Fence HOC 真减 DOM
+
+- **审计结论（对照 DSH 0.3.0-rc.3 宿主源码逐项核对）**：
+  - M2 工具步骤组离屏在 0.3.0 命中 0 个元素（`[data-step-process]` 节点同时带 `data-chat-paging-anchor`），纯开销。
+  - M5 数据窗口钳制即使 patch 成功也只改首屏窗口，不减少已挂载 DOM；且依赖 `dsh.client.external` 内部模块与 `SessionEventStream` 私有实现，卸载还原不可靠。
+  - M6 媒体懒加载用 `Map` 强引用 DOM 节点造成泄漏，挂载后 `MutationObserver` 与 Shiki 流式渲染互相放大。
+  - M7 流式降级用祖先 `:has([data-chat-running])` + 通用 `*`，触发宿主 `ChatView.module.css` 的性能约束，负收益。
+  - 流式守卫（`[data-streaming]` 不存在）、空闲动画暂停（全局捕获 `mousemove`/`scroll`）、滚动让路、后台深度休眠、A/B 对照实验均无实际收益或引入额外监听。
+- **移除**：M2、M5、M6 媒体懒加载与 `Map`、M7、流式守卫、空闲动画暂停、媒体懒加载开关、滚动让路、后台深度休眠、A/B 对照实验、`/reload` 自定义 ESM 路由、`dsh.client.external` 清单声明；`lib/client.js` 净减约 640 行（4085 → 3447 行）。
+- **保留并修复**：
+  - **M4**：改作用到真实块级消息列 `[data-chat-flow]:not([data-step-process-content])`（不再对 `display:contents` 的 `[data-slot="conversation.chat.flow"]` 生效），`contain: layout style`，不裁剪展开的 `[data-step-process-body]`。
+  - **M3**：只作用于顶层非分组消息行，排除 `[data-step-process-content]` 内层行与 `[data-chat-motion]` 祖先，末尾保护由 3 行改为 5 行；自动模式 ≥120 行、手动 ≥24 行；切会话后暂停 2 秒、流式/运行中不注入；验收报告记录真实 `guardTrips`。
+  - **G0**：layout-shift 改用 `performance.now()` 对齐 `DOMHighResTimeStamp`；可见行 0 尺寸直接扫描真实行；滚动跳变：M3 开启时 10 秒内连续 2 次才停用 M3，低风险模块仅记录提示；layout-shift 单条 ≥0.05 或 1 秒累计 >0.1、锚点漂移 >2px、行数断崖、消息行全部消失等强证据才熔断；归因优先级 M3 > M4。
+  - **后台视频暂停**保留为零开销 `visibilitychange` 监听，不再写 `<img>` 属性；**LoAF 30 秒采样**关闭设置面板后仍继续（仅页面隐藏时暂停，回来自动续采）；**内存提示**仅在设置面板打开时采样。
+  - **生命周期**：CSS / 通用性能经 `ctx.effect` 注册，设置区与 HOC 通过 `slots.inject` + `slots.register` 并返回 disposer，卸载/重载完整清理；`window.__ModuleLoader__` 仍为单入口。
+- **新增：官方 Fence HOC 真减 DOM**：
+  - 注册 `conversation.chat.markdown.fence` 全局层（`id: dsh-qingzhou/fence-fold`，`order: 90`，位于 Math/Diff/图表层之内、紧贴官方 `FenceCodeBlock`）。
+  - 非流式、非图表/数学语言、行数 ≥55 或字符数 ≥3000 的代码块只渲染前 12 行（≤1600 字符）纯文本预览 + 工具栏（语言、行数、复制、展开代码），不挂载 Shiki 高亮；展开后才渲染官方 `children`，可收起；流式、短块、`mermaid`/`echarts`/`math` 等原样放行。
+  - 不写聊天 DOM、不碰 Shiki 子树；折叠态用纯 CSS 隐藏官方 banner 并对齐边距；面板实时显示已折叠段数与行数（只存数字）。
+- **Host 安全与正确性**：
+  - `/config` 严格 `GET`/`POST`；Origin 校验支持回环 IPv6 `[::1]` 与 DSH `allowsRemoteAuthorities`。
+  - 所有归档写操作（run/restore/sync-cache/reconcile/后台自动归档）共用一把互斥锁，冲突返回 409 `archive-in-flight`。
+  - 后台自动归档修正 `minSizeMB` 键名（原读 `minSizeMB` 恒为 undefined），定时器随配置写入即时启停、加载时按配置布防；归档前查询宿主运行时活跃会话（`sessions` 服务 + `workspace/session-activity`），打开但空闲超过 10 分钟的会话也不会被移走。
+  - 归档执行不再信任客户端回传的 `bytes/mb/mtimeMs/title`，一律从磁盘重新测量；`invalid-entry` 回滚同时恢复 proj-cache 与官方归档/侧栏状态；官方归档 ID 读取兼容 `doc.global` 与 `tables.workspaces`。
+  - 配置与归档索引写入改用随机临时文件名 + 原子重命名，失败清理临时文件；健康检查对孤立 proj-cache 改用 `Set` 对账，配置文件缺失时不再误读。
+  - 扫描：会话目录改为有界并发 `measureTree`（统计嵌套子目录）；高开销 bundle 归因改为正则匹配并兼容 `DSH_PROFILE` / `DSH_PROFILE_DIR` 与 CUA/Office/Timeline/Billion-Context/Voice 等变体。
+- **配置**：默认 `codeFenceHocEnabled: true`、`codeBlockFoldEnabled: true`、`containIsolationEnabled: true`、`domGuardEnabled: true`、`videoPauseEnabled: true`、`panelContainEnabled: true`、`memoryHintEnabled: true`；`rowOffscreenMode: "off"`；`offscreenCssEnabled`、`mediaLazyEnabled`、`idleAnimPauseEnabled`、`streamDegradeEnabled`、`stepOffscreenEnabled` 等旧键保留读取但默认关且不再生效；旧 `rowOffscreenEnabled` 迁移到 `rowOffscreenMode`。
+- **验证**：`npm test` → **31/31 通过**（新增 `test/v130-behavior.test.mjs` 6 条：HOC 折叠/展开/收起/预览截断/流式与图表放行/并发配置写）；`node --check` 全通过；发布包 `dsh-qingzhou-1.3.0-dsh0.3.0-adapted.zip` 见下方发布记录。
+
+---
+
 ## v1.2.1 (2026-12-16) — 元数据与文案清理（无行为变更）
 
 - npm 包 `description` 去掉写死的 DSH 版本号，改为功能描述；DSH 兼容范围继续由 `engines.dsh: >=0.3.0-alpha.1 <0.4.0-0` 与 `dsh.manifestVersion` 声明，安装/激活时由 DSH 校验。
