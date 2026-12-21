@@ -5,6 +5,31 @@
 
 ---
 
+## v1.4.0 (2026-12-22) — 官方会话窗口收紧：旧轮次真正移出 DOM
+
+- **背景（真机实测 + DSH 0.3.0-rc.3 源码核对）**：长对话页面 30,435 个 DOM 节点、1,231 个消息行里，顶部 10 行占 43.5%；DSH 聊天区不虚拟滚动，但官方 `session.bufferOlder()`（`dsh-api-session-controller`）可把当前页较早的已加载轮次移回事件源缓冲并替换窗口，由 React 自己卸载这些行的 DOM。v1.4.0 走这条官方通道，不修改宿主源码、不写聊天 DOM、不删除数据。
+- **手动「收紧当前会话旧轮次（释放 DOM）」（概览页）**：
+  - 通过 `ctx.get("sessions")` → `binding(sessionId)` 找到当前会话，`typeof session.bufferOlder === "function"` 严格特性检测；缺服务、缺方法、会话未打开等情况静默降级为不可用，只显示原因，不抛错。
+  - 实时显示当前已挂载消息行、已挂载事件、可裁旧事件/旧消息、全页 DOM；每秒刷新仅在面板打开时运行，卸载即清理。
+  - 安全门：流式运行中、正在加载更早历史、未贴底、会话未 `open`、旧事件非 durable、无旧轮次时按钮禁用并给出原因；两步确认后执行；失败给出原因，不自动重试。
+  - 只调用无参 `session.bufferOlder()`；成功提示明确「未删除任何数据，上滚到顶部即时重新加载」。
+- **可选「空闲自动收紧」（默认关）**：
+  - 新增 `autoTrimEnabled: false`、`autoTrimDomThreshold: 10000`（钳制 3000–100000）。
+  - 仅显式开启后生效：订阅 `sessions.list` 与当前会话快照；只在一轮 `running → idle` 后触发一次 900ms 防抖检查；初始空闲快照不触发；流式、分页、非贴底、页面隐藏、DOM 未超阈值均跳过；不打断运行中的任务，不触碰输入框草稿。
+  - 设置页新增「会话窗口收紧（v1.4.0）」分组；关闭即退订全部订阅。
+- **节点诊断修复重复计数**：`collectNodeComposition` 只统计顶层消息行（`[data-chat-flow-key]` 中排除嵌套在另一行内的工具组行），新增 `topRows`/`nestedRows`；`rowsTotalNodes` 不再重复累加嵌套子树；`avgPerRow` 按顶层行计；聊天行占比封顶 100%；保留 `<pre>` 实际数量与 HOC 已折叠块/行数展示。旧版 162.2% 占比即此重复计数导致。
+- **LoAF / LongTask 采样升级**：
+  - 区分 `loaf` / `longtask` / `none` 模式并在面板标注；LoAF 拆 `scriptMs`（脚本）、`renderMs`（渲染）、`styleLayoutMs`（样式/布局/绘制段）与 `forcedStyleAndLayoutMs`，`hasPhaseData` 标记是否有分段数据；LongTask 回退只报总阻塞，不伪造三段。
+  - 修复采样中只累加不推送的问题：PerformanceObserver 回调实时 `emit`，面板采样期间即可看到次数与三段累计。
+  - 设置页 30 秒卡顿归因与节点诊断均显示模式与分段。
+- **G0 零尺寸检查补齐**：新增 `findZeroSizeVisibleRow()` 扫描所有可见非分组消息行（排除 `turn-process` 与 `display:none`，要求 `getClientRects().length > 0`），mounted-but-collapsed 的 0×0 可见行会触发 `zero-size` 熔断；不再依赖 `currentAnchorCandidate()`（它只返回高度 >0 的行，永远抓不到 0×0）。
+- **dsh-smooth-stream 冲突提示**：host `GET /config` 新增 `smoothStreamDetected`（基于 profile 环境 bundle 归因）；当检测到 `dsh-smooth-stream` 且 M3 行级离屏非 `off` 时，设置页显示橙色冲突提示；只提示，不自动修改配置。M3 默认仍为 `off`。
+- **配置**：新增 `autoTrimEnabled: false`、`autoTrimDomThreshold: 10000`；`readConfig` 白名单与旧配置兼容逻辑同步；其余默认值不变。
+- **清理**：删除本地审计目录 `.review/`（未跟踪，不进入提交/发布包）。
+- **验证**：`npm test` → **40/40 通过**（新增 `test/v140-behavior.test.mjs` 9 条，覆盖 bufferOlder 特性探测/降级/安全门、自动收紧状态机、节点不重复计数、0×0 检测、LoAF 三段与 LongTask 回退、配置钳制、smooth-stream 归因；原 31 条全部保留通过）；`node --check` 全通过；发布包 `dsh-qingzhou-1.4.0-dsh0.3.0-adapted.zip` 已解压复验通过；npm 包预览 11 个文件，1.4.0 尚未发布。
+
+---
+
 ## v1.3.0 (2026-12-22) — 止血真生效 + Fence HOC 真减 DOM
 
 - **审计结论（对照 DSH 0.3.0-rc.3 宿主源码逐项核对）**：
