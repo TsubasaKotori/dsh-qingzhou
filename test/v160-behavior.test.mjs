@@ -630,7 +630,7 @@ test("v1.6.0 buildDiagnosticReport: markdown & JSON include 30s LoAF frames, pha
     health: { summary: { ok: true } }
   };
   const md = t.buildDiagnosticReport("md", state);
-  assert.match(md, /# 轻舟（dsh-qingzhou）诊断报告 v1\.6\.0/);
+  assert.match(md, /# 轻舟（dsh-qingzhou）诊断报告 v1\.6\.1/);
   assert.match(md, /DOM 30,333/);
   assert.match(md, /节点构成: 顶层行 3 \/ 嵌套行 2 · 工具组 1 · `<pre>` 2 · HOC 已折叠 1 段/);
   assert.match(md, /5 秒滚动采样 \(longtask\): 2 次 · 阻塞 90 ms/);
@@ -639,7 +639,7 @@ test("v1.6.0 buildDiagnosticReport: markdown & JSON include 30s LoAF frames, pha
 
   const json = JSON.parse(t.buildDiagnosticReport("json", state));
   assert.equal(json.plugin, "dsh-qingzhou");
-  assert.equal(json.version, "1.6.0");
+  assert.equal(json.version, "1.6.1");
   assert.equal(json.loafSample30s.frames, 12);
   assert.equal(json.loafSample30s.scriptMs, 100);
   assert.equal(json.nodeComposition.foldedFences, 1);
@@ -661,7 +661,7 @@ test("v1.6.0 official detail metadata: docs/DETAIL*.md + preview.svg shipped, lo
   const pkg = JSON.parse(pkgRaw);
   const en = JSON.parse(enRaw);
   const zh = JSON.parse(zhRaw);
-  assert.equal(pkg.version, "1.6.0");
+  assert.equal(pkg.version, "1.6.1");
   assert.ok(Array.isArray(pkg.files) && pkg.files.includes("docs/"), "package files must ship docs/");
   assert.equal(en.meta.detail, "docs/DETAIL.md");
   assert.equal(zh.meta.detail, "docs/DETAIL.zh.md");
@@ -678,4 +678,49 @@ test("v1.6.0 official detail metadata: docs/DETAIL*.md + preview.svg shipped, lo
   assert.ok(!/<foreignObject[\s>]/.test(preview), "detail image must not embed HTML");
   assert.ok(Buffer.byteLength(preview) < 1024 * 1024, "detail image must stay under 1 MiB");
   assert.match(iconRaw, /<svg[^>]*width="36"[^>]*height="36"[^>]*viewBox="0 0 36 36"/);
+});
+
+// ---------------------------------------------------------------------------
+// 10. SettingsPanel render smoke test (regression: undefined variables crashed
+// the real settings.section slot and made the whole page disappear)
+// ---------------------------------------------------------------------------
+test("v1.6.0 SettingsPanel renders without throwing in all three tabs", async () => {
+  const { t, React } = await loadClient();
+  const win = {
+    location: { protocol: "http:", href: "http://127.0.0.1/" },
+    addEventListener() {},
+    removeEventListener() {},
+    localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} }
+  };
+  const doc = {
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    addEventListener() {},
+    removeEventListener() {},
+    visibilityState: "visible"
+  };
+  try {
+    await withEnv({ window: win, document: doc, localStorage: win.localStorage }, () => {
+      React.resetState();
+      const tree = t.SettingsPanel();
+      assert.ok(tree, "SettingsPanel must return a render tree");
+      const text = textOf(tree);
+      assert.match(text, /轻舟/);
+      assert.match(text, /概览/);
+      assert.match(text, /体检/);
+      assert.match(text, /归档/);
+      assert.match(text, /收紧旧轮次/);
+      assert.match(text, /长对话渲染减负/);
+
+      for (const tab of ["doctor", "archive"]) {
+        React.resetState();
+        React.__states[0] = tab;
+        const tabTree = t.SettingsPanel();
+        assert.ok(tabTree, "SettingsPanel must render tab " + tab);
+        assert.match(textOf(tabTree), /轻舟/);
+      }
+    });
+  } finally {
+    React.resetState();
+  }
 });

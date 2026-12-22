@@ -6,7 +6,7 @@
 
 `engines.dsh: >=0.3.0-alpha.1 <0.4.0-0`（已验证线，随 DSH 新版本适配更新） · 纯外挂 · 只读诊断优先 · 渲染优化可关可退
 
-<p>给 DSH 的聊天页减负：先量，再诊断，再动手。当前版本 v1.6.0，变更记录见 <a href="CHANGELOG.md">CHANGELOG.md</a>。</p>
+<p>给 DSH 的聊天页减负：先量，再诊断，再动手。当前版本 v1.6.1，变更记录见 <a href="CHANGELOG.md">CHANGELOG.md</a>。</p>
 
 </div>
 
@@ -43,7 +43,7 @@ dsh plugin --profile desktop add github:TsubasaKotori/dsh-qingzhou
 2. 打开 **设置 → 轻舟**，先点「立即体检」看一眼当前状态；
 3. 想清理侧边栏就去「冷归档库」页，按 30 天门槛预览清单，确认后再执行。
 
-升级说明：v1.6.0 新增了 5 条 host 路由（`sessions/sizes` 与 `assets/*`）、配置白名单字段（`headerDomWarnThreshold`、`sidebarSizeBadgeEnabled`、`exemptWorkspaces`）、附件/缓存冷归档与官方详情页资源；升级后请**重装插件并重启 DSH**。仅调整设置项时，点面板上的「↻ 软刷新前端界面」或 `Ctrl+R` 即可生效。
+升级说明：v1.6.1 修复了 v1.6.0 的一个启动崩溃——设置页 Hero 使用的 `cssBadge` 在精简时被误删，导致打开「设置 → 轻舟」时 `settings.section` 抛 `ReferenceError: cssBadge is not defined`、整页内容消失；本版恢复该状态徽章并补上三页渲染冒烟测试。已装 1.6.0 请直接安装 1.6.1 后软刷新（仅 `lib/client.js` 变化，无需重启）。v1.6.0 新增了 5 条 host 路由（`sessions/sizes` 与 `assets/*`）、配置白名单字段（`headerDomWarnThreshold`、`sidebarSizeBadgeEnabled`、`exemptWorkspaces`）、附件/缓存冷归档与官方详情页资源，从 1.5.x 升级仍需**重装插件并重启 DSH**。仅调整设置项时，点面板上的「↻ 软刷新前端界面」或 `Ctrl+R` 即可生效。
 
 卸载（不会删除归档会话、配置和归档索引）：
 
@@ -216,7 +216,7 @@ node --check lib/index.js lib/archiver.js lib/assets-archiver.js lib/config-stor
 node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs test/v130-behavior.test.mjs test/v140-behavior.test.mjs test/v150-behavior.test.mjs test/v160-behavior.test.mjs
 ```
 
-覆盖：host 路由（16 条路由、CSRF、限流、越界、索引白名单、归档回滚、只读健康对账、统一归档锁、工作区豁免、`sessions/sizes` 缓存与失效、附件/缓存归档与还原）、配置存取与阈值钳制、客户端生命周期与清理、Fence HOC 行为（折叠/展开/收起/预览截断/放行流式与图表）、窗口收紧（`bufferOlder()` 特性探测与全部门禁、自动收紧触发/防抖/退订、节点诊断不重复计数、LoAF 三段与 LongTask 回退）、v1.6.0 高 DOM 减负浮层与软刷新确认、工具组收起、侧栏体积标/悬浮、纯色设置图标、诊断报告导出、docs/locale/package 元数据、模块矩阵与 manifest 兼容性契约。发布包在 `release/dsh-qingzhou-1.6.0-dsh0.3.0-adapted.zip`；v1.6.0 的实现与验证记录见 `CHANGELOG.md` 的 v1.6.0 条目，历史版本记录见 `release/03-implementation-verification.md`。
+覆盖：host 路由（16 条路由、CSRF、限流、越界、索引白名单、归档回滚、只读健康对账、统一归档锁、工作区豁免、`sessions/sizes` 缓存与失效、附件/缓存归档与还原）、配置存取与阈值钳制、客户端生命周期与清理、Fence HOC 行为（折叠/展开/收起/预览截断/放行流式与图表）、窗口收紧（`bufferOlder()` 特性探测与全部门禁、自动收紧触发/防抖/退订、节点诊断不重复计数、LoAF 三段与 LongTask 回退）、v1.6.0 高 DOM 减负浮层与软刷新确认、工具组收起、侧栏体积标/悬浮、纯色设置图标、诊断报告导出、docs/locale/package 元数据、v1.6.1 设置页三页渲染冒烟回归、模块矩阵与 manifest 兼容性契约。发布包在 `release/dsh-qingzhou-1.6.1-dsh0.3.0-adapted.zip`；v1.6.1 与 v1.6.0 的实现与验证记录见 `CHANGELOG.md` 对应条目，历史版本记录见 `release/03-implementation-verification.md`。
 
 **致谢**：
 

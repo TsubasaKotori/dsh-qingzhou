@@ -5,7 +5,16 @@
 
 ---
 
+## v1.6.1 (2026-12-22) — 修复 v1.6.0 设置页空白崩溃
+
+- **修复 `ReferenceError: cssBadge is not defined`**：v1.6.0 精简 Hero 时删除了 `cssBadge` 定义，但 Hero 的状态徽章仍引用 `cssBadge.bg / cssBadge.color / cssBadge.text`；打开「设置 → 轻舟」时 `settings.section` 插槽渲染抛错，DSH 记录 `slot.crashed` 并放弃渲染，设置页右侧整块空白。v1.6.1 恢复 `cssBadge`（按 `intrusiveCssEnabled` 显示「渲染减负已启用 / 已关闭」），`SettingsPanel` 正常渲染。
+- **新增设置页渲染冒烟测试**：`test/v160-behavior.test.mjs` 增加 `SettingsPanel renders without throwing in all three tabs`，覆盖概览、体检、归档三页的完整渲染路径（含 `SettingsPanel` 暴露到 `__test`），防止同类「打开即白屏」回归；测试总数 59 → 60。
+- **无其它行为变更**：`lib/client.js` 相对 v1.6.0 仅恢复 `cssBadge`、`VERSION` 字符串与测试导出；host 路由、归档、配置默认值与设置项行为不变。
+- **发布前修复（v1.6.0 遗留）**：v1.6.0 已在 npm 发布并打 tag，因设置页崩溃撤回/弃用；请勿使用 v1.6.0，直接安装 v1.6.1。仅 `lib/client.js` 变化，装好后软刷新即可，无需重启 DSH。
+
 ## v1.6.0 (2026-12-22) — 设置页精简 + 高 DOM 减负浮层 + 侧栏体积标 + 工作区豁免 + 附件/缓存可逆归档 + 官方详情页
+
+> ⚠️ 已撤回：v1.6.0 打开「设置 → 轻舟」会因 `ReferenceError: cssBadge is not defined` 导致右侧内容空白；请使用 v1.6.1。以下为 v1.6.0 的原始变更记录。
 
 - **设置页 UX 精简（16 个碎片开关 → 5 个单一开关 + 1 个实验抽屉）**：
   - 顶部改为紧凑 Hero：只保留健康分、版本、3 个 KPI（DOM / 活跃会话 / 已归档）与唯一「↻ 软刷新前端界面」入口；移除 4 张预设卡片、实测回执条、重复的快捷开关与概览页重复的收紧卡片。
