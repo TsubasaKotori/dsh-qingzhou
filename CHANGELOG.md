@@ -5,6 +5,26 @@
 
 ---
 
+## v1.6.0 (2026-12-22) — 设置页精简 + 高 DOM 减负浮层 + 侧栏体积标 + 工作区豁免 + 附件/缓存可逆归档 + 官方详情页
+
+- **设置页 UX 精简（16 个碎片开关 → 5 个单一开关 + 1 个实验抽屉）**：
+  - 顶部改为紧凑 Hero：只保留健康分、版本、3 个 KPI（DOM / 活跃会话 / 已归档）与唯一「↻ 软刷新前端界面」入口；移除 4 张预设卡片、实测回执条、重复的快捷开关与概览页重复的收紧卡片。
+  - 概览页只留 5 个单一职责开关：**长对话渲染减负（总开关）**、**超长代码与 Diff 折叠**（含阈值与全部折叠/展开）、**聊天顶栏快捷「收紧」按钮**（含高 DOM 浮层警戒阈值）、**侧边栏大会话体积标**、**自动收紧旧轮次（默认关）**；其余 M3 行级离屏、验收模式、版本与技术详情收进默认折叠的「实验与排障」。
+  - 大会话明细与工作区豁免移入「归档」页；体检页只保留一个软刷新入口（Hero），节点诊断与 5 秒 / 30 秒卡顿采样合并为同一张卡片；保留旧配置字段兼容，旧 `preset` 仍可读取但不再展示预设卡片。
+- **高 DOM 减负浮层（顶栏）**：当当前会话没有可裁旧轮次、但全页 DOM ≥ `headerDomWarnThreshold`（默认 12,000，可调 4,000–100,000）时，顶栏显示轻量 `DOM XXk` 按钮；点开浮层可「收起已展开工具组」（仅点击 DSH 原生 `aria-expanded` 切换按钮，不碰内部 API）、「全部折叠代码块」、或经行内二次确认后软刷新。平时无可裁轮次且 DOM 低于警戒线时完全隐藏。
+- **侧边栏大会话体积标（官方插槽）**：注册 `sidebar.session.row.trailing` 与 `sidebar.session.row.hover`（`order: 40`），对 ≥ `sessionWarnMB`（默认 5 MB）的会话在行尾显示 `NM` 体积标，悬停展示精确大小、活跃天数、工作区、豁免状态与可归档提示；数据来自 host `sessions/sizes` 60 秒缓存，不轮询。开关 `sidebarSizeBadgeEnabled` 默认开。
+- **工作区豁免**：新增 `exemptWorkspaces`（配置白名单、去重、最多 200 项）；归档预览计入 `skipped.exempt`，手动/自动归档均以 `workspace-exempt` 拒绝；归档页可增删豁免工作区。被豁免工作区不会被移入冷归档。
+- **附件与缓存可逆冷归档**：新增 `lib/assets-archiver.js`，只处理三个安全根：`attachments/v1/objects`、`cache/attachments`、`cache/v1`；明确排除 `cache/antigravity-acp` 等插件运行目录、`sessions/` 与任意 `..`/符号链接越界。预览按范围（全部/附件/缓存）、最小年龄（默认 30 天）与最小体积（默认 64 KB）筛选，10 分钟内活跃文件自动跳过；执行时移动到 `sessions-archive/_assets/<relPath>` 并写 `sessions-archive/assets-index.json`，支持列表搜索与原位还原；**只移动、不删除**，索引写失败回滚，禁止路径在运行时再次拒绝。
+- **新 host 路由（共 16 条）**：新增 `sessions/sizes`（GET，60 秒缓存，归档/还原/自动归档后失效）、`assets/list`（GET）、`assets/preview`（POST）、`assets/run`（POST）、`assets/restore`（POST）；`archive/preview` 与 `archive/run` 传递 `exemptWorkspaces`；保留原有 CSRF、限流、路径校验与归档互斥锁。
+- **诊断与导出**：`buildDiagnosticReport(format, state)` 生成 Markdown / JSON 诊断报告，包含版本、DOM、节点构成、收紧状态、5 秒 LongTask 与 30 秒 LoAF 三段（含 `forcedStyleAndLayoutDuration`）数据；体检页提供「导出 Markdown」「导出 JSON」按钮。LoAF 采样合并到节点诊断卡片，保留 5 秒滚动采样与 30 秒深度归因。
+- **官方插件详情页与纯色设置图标**：
+  - 新增 `docs/DETAIL.md`、`docs/DETAIL.zh.md` 与自包含 `docs/preview.svg`（640×300，无文字/脚本/外链图片），`locale/*.json` 增加 `meta.detail`，`package.json` 的 `files` 纳入 `docs/`。
+  - 新增 `QingzhouSettingsIcon`（`currentColor` 描边、无渐变/硬编码填充），通过官方 `settings.section.icon` 插槽注册，替换设置页导航的彩色图标。
+- **修复与清理**：总开关关闭时，侧栏离屏、挂机减负、面板隔离、HOC CSS 也一并停止注入，真正回到纯只读诊断；`buildRecommendations` 与体检摘要不再引用已移除的预设 UI；`hangModeEnabled` 随总开关启停；移除无用的 `cssBadge`。
+- **验证**：`npm test` → **59/59 通过**（新增 `test/v160-behavior.test.mjs` 10 条，覆盖新配置钳制、附件归档安全根/预览/归档/还原、工作区豁免、`sessions/sizes` 缓存与失效、高 DOM 减负浮层与软刷新确认、工具组收起、侧栏体积标/悬浮、纯色设置图标、诊断报告导出、docs/locale/package 元数据；原 49 条全部保留通过）；`node --check` 全通过；发布包 `dsh-qingzhou-1.6.0-dsh0.3.0-adapted.zip` 已解压复验通过。
+
+---
+
 ## v1.5.0 (2026-12-22) — 修复收紧阻断 + 顶栏快捷收紧 + Diff/代码 HOC 升级 + 官方元数据与图标
 
 - **根因定位与修复（解决 v1.4.0「DOM 超了还是不能收紧」）**：

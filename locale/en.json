@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Qingzhou performance guard",
-    "description": "Zero-polling performance guard for long DeepSeek Harness conversations: official session window trimming, header quick-trim pill, long code and diff fence folding, read-only LoAF and DOM diagnostics, and reversible cold-archiving."
+    "description": "Zero-polling performance guard for long DeepSeek Harness conversations. Open Settings → 轻舟 to run read-only DOM/LoAF diagnostics, trim older turns via official session.bufferOlder(), fold long code and diff blocks, view sidebar size badges on bloated sessions, and reversibly cold-archive old sessions or attachment/cache blobs (moves files only, never deletes). Optional auto-trim, auto-archive, and experimental row offscreen stay off by default.",
+    "detail": "docs/DETAIL.md"
   }
 }

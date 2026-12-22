@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "轻舟性能护航",
-    "description": "面向 DeepSeek Harness 长对话的零轮询性能护航：官方会话窗口收紧、聊天顶栏快捷收紧按钮、超长代码与 Diff 块按需折叠、只读 LoAF 与 DOM 构成诊断，以及可随时还原的会话冷归档。"
+    "description": "面向 DeepSeek Harness 长对话的零轮询性能护航。在「设置 → 轻舟」中可执行只读 DOM/LoAF 体检、通过官方 session.bufferOlder() 收紧旧轮次释放 DOM、按需折叠超长代码与 Diff 块、在侧边栏标出大会话体积，并将旧会话及附件/缓存可逆冷归档（只移不删、随时还原）。自动收紧、自动归档与实验性行级离屏均默认关闭。",
+    "detail": "docs/DETAIL.zh.md"
   }
 }

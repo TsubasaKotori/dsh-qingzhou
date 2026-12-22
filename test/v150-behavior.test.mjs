@@ -357,8 +357,8 @@ test("v1.5.0 HeaderTrimPill: auto-hides when disabled or short, 1-click trims at
       React.resetState();
       assert.equal(t.HeaderTrimPill({ sessionId: "s1" }), null);
 
-      // Short session (nothing trimmable) -> null (zero header clutter)
-      t.setRuntimeConfig({ headerTrimPillEnabled: true });
+      // Short session (nothing trimmable) + below high-DOM threshold -> null (zero header clutter)
+      t.setRuntimeConfig({ headerTrimPillEnabled: true, headerDomWarnThreshold: 50000 });
       React.resetState();
       assert.equal(t.HeaderTrimPill({ sessionId: "short" }), null);
 
@@ -524,26 +524,33 @@ test("v1.5.0 slot registration hygiene & v1.4.0 bug cleanup: disposers, slot ord
   };
 
   const dispose = plugin.apply(ctx);
-  // Expect 5 registrations: settings.section, diff (-10), patch (-10), fence (90), header.utilities (45)
-  assert.equal(registrations.length, 5, "expected 5 slot registrations, got " + registrations.length);
-  assert.equal(returnedInnerDisposers, 5, "every slots.inject callback must return the inner slots.register disposer");
+  // Expect 8 registrations (v1.6.0): settings.section, settings.section.icon, diff (-10), patch (-10),
+  // fence (90), header.utilities (45), sidebar.trailing (40), sidebar.hover (40)
+  assert.equal(registrations.length, 8, "expected 8 slot registrations, got " + registrations.length);
+  assert.equal(returnedInnerDisposers, 8, "every slots.inject callback must return the inner slots.register disposer");
 
   const diffReg = registrations.find((r) => r.opts.id === "dsh-qingzhou/diff-fence-fold-diff");
   const patchReg = registrations.find((r) => r.opts.id === "dsh-qingzhou/diff-fence-fold-patch");
   const codeReg = registrations.find((r) => r.opts.id === "dsh-qingzhou/fence-fold");
   const headerReg = registrations.find((r) => r.opts.id === "dsh-qingzhou/header-trim");
+  const iconReg = registrations.find((r) => r.opts.name === "settings.section.icon");
+  const trailingReg = registrations.find((r) => r.opts.name === "sidebar.session.row.trailing");
+  const hoverReg = registrations.find((r) => r.opts.name === "sidebar.session.row.hover");
   assert.ok(diffReg && diffReg.opts.key === "diff" && diffReg.opts.order === -10);
   assert.ok(patchReg && patchReg.opts.key === "patch" && patchReg.opts.order === -10);
   assert.ok(codeReg && codeReg.opts.order === 90);
   assert.ok(headerReg && headerReg.opts.name === "conversation.session.header.utilities" && headerReg.opts.order === 45);
+  assert.ok(iconReg && iconReg.opts.id === "dsh-qingzhou" && typeof iconReg.comp === "function");
+  assert.ok(trailingReg && trailingReg.opts.id === "dsh-qingzhou/sidebar-size" && trailingReg.opts.order === 40);
+  assert.ok(hoverReg && hoverReg.opts.id === "dsh-qingzhou/sidebar-hover" && hoverReg.opts.order === 40);
   assert.ok(
     registrations.indexOf(diffReg) < registrations.indexOf(codeReg),
     "DiffFenceFoldLayer must register before FenceFoldLayer so outer/inner order and v1.3 tests remain intact"
   );
 
   dispose();
-  assert.equal(innerDisposed, 5, "dispose() must invoke all 5 inner slot disposers");
-  assert.equal(outerDisposed, 5, "dispose() must invoke all 5 outer slots.inject disposers");
+  assert.equal(innerDisposed, 8, "dispose() must invoke all 8 inner slot disposers");
+  assert.equal(outerDisposed, 8, "dispose() must invoke all 8 outer slots.inject disposers");
 });
 
 test("v1.5.0 official DSH display metadata & artwork: valid 36x36 icon.svg, zh/en locales, and package exports", async () => {

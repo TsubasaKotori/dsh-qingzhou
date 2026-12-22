@@ -172,7 +172,7 @@ test("archiver: path guard, active-session guard, reversible archive and restore
   }
 });
 
-test("host routes: registerRoutes binds and disposes all 11 endpoints cleanly", async () => {
+test("host routes: registerRoutes binds and disposes all 16 endpoints cleanly", async () => {
   const home = await makeTempHome();
   try {
     const routes = new Map();
@@ -185,7 +185,7 @@ test("host routes: registerRoutes binds and disposes all 11 endpoints cleanly", 
       }
     };
     const dispose = registerRoutes(fakeConn, () => home);
-    assert.equal(routes.size, 11);
+    assert.equal(routes.size, 16);
     assert.equal(routes.has("/api/dsh-qingzhou/reload"), false, "v1.3.0 removes the ESM-leaking reload route");
 
     const cfgRoute = routes.get("/api/dsh-qingzhou/config");
@@ -315,7 +315,7 @@ test("resolveDshHome: env, baseDir, ~/.dsh fallback, and empty-home guards", asy
   }
 });
 
-test("apply(ctx): registers all 11 routes under strict Cordis Proxy without throwing on un-injected baseDir", async () => {
+test("apply(ctx): registers all 16 routes under strict Cordis Proxy without throwing on un-injected baseDir", async () => {
   const routes = new Map();
   const fakeConnection = {
     fetch: {
@@ -350,7 +350,7 @@ test("apply(ctx): registers all 11 routes under strict Cordis Proxy without thro
 
   assert.doesNotThrow(() => apply(ctx));
   assert.equal(warnings.length, 0, `unexpected warnings: ${warnings.join("; ")}`);
-  assert.equal(routes.size, 11, "all 11 host routes must register under strict Cordis Proxy");
+  assert.equal(routes.size, 16, "all 16 host routes must register under strict Cordis Proxy");
 });
 
 test("client bundle: factory is side-effect free, only requires react, and apply(ctx) owns cleanup", async () => {
@@ -389,13 +389,38 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   const slotNames = [];
   const slotsStub = {
     inject(key, cb) {
-      assert.ok(key === "settings.section" || key === "conversation.chat.markdown.fence", "unexpected slot key: " + key);
+      assert.ok([
+        "settings.section",
+        "settings.section.icon",
+        "conversation.chat.markdown.fence",
+        "conversation.session.header.utilities",
+        "sidebar.session.row.trailing",
+        "sidebar.session.row.hover"
+      ].includes(key), "unexpected slot key: " + key);
       cb();
     },
     register(options, Component) {
       assert.equal(typeof Component, "function");
       if (options.name === "settings.section") {
         assert.equal(options.id, "dsh-qingzhou");
+      } else if (options.name === "settings.section.icon") {
+        assert.equal(options.id, "dsh-qingzhou");
+      } else if (options.name === "conversation.chat.markdown.fence") {
+        if (options.key === "diff" || options.key === "patch") {
+          assert.equal(options.order, -10, "Diff/Patch fence HOC must be outermost (-10)");
+        } else {
+          assert.equal(options.id, "dsh-qingzhou/fence-fold");
+          assert.equal(options.order, 90, "fence HOC must be the innermost layer (order 90)");
+        }
+      } else if (options.name === "conversation.session.header.utilities") {
+        assert.equal(options.id, "dsh-qingzhou/header-trim");
+        assert.equal(options.order, 45);
+      } else if (options.name === "sidebar.session.row.trailing") {
+        assert.equal(options.id, "dsh-qingzhou/sidebar-size");
+        assert.equal(options.order, 40);
+      } else if (options.name === "sidebar.session.row.hover") {
+        assert.equal(options.id, "dsh-qingzhou/sidebar-hover");
+        assert.equal(options.order, 40);
       } else {
         assert.equal(options.name, "conversation.chat.markdown.fence");
         assert.equal(options.id, "dsh-qingzhou/fence-fold");
@@ -417,8 +442,17 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.equal(effects.length, 2, "v1.3.0 owns exactly two effects: injected CSS + general perf lifecycle");
   for (const cleanup of effects) assert.equal(typeof cleanup, "function");
   dispose();
-  assert.deepEqual(disposeCalls.sort(), ["effect", "effect", "slot", "slot"]);
-  assert.deepEqual(slotNames, ["settings.section", "conversation.chat.markdown.fence"]);
+  assert.deepEqual(disposeCalls.sort(), ["effect", "effect", "slot", "slot", "slot", "slot", "slot", "slot", "slot", "slot"]);
+  assert.deepEqual(slotNames, [
+    "settings.section",
+    "settings.section.icon",
+    "conversation.chat.markdown.fence",
+    "conversation.chat.markdown.fence",
+    "conversation.chat.markdown.fence",
+    "conversation.session.header.utilities",
+    "sidebar.session.row.trailing",
+    "sidebar.session.row.hover"
+  ]);
   assert.ok(clientSrc.includes("visibilitychange"), "hidden-page sampling pause must be wired");
   assert.ok(clientSrc.includes("installVisibilityPause"), "visibility pause helper must exist");
   assert.ok(clientSrc.includes("autoArchiveEnabled"), "auto archive toggle must be wired");
@@ -505,7 +539,7 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(!clientSrc.includes("离屏渲染（实验性，仅降布局开销）"), "old ambiguous experimental label must be gone");
   assert.ok(clientSrc.includes("不减少 DOM"), "experimental toggle must carry the honest DOM-count warning");
   assert.ok(clientSrc.includes("四场景自查"), "guard copy must keep the four-scenario self-check");
-  assert.ok(clientSrc.includes("当前为自定义配置"), "manual toggles must surface a custom-config notice");
+  assert.ok(clientSrc.includes("长对话渲染减负（总开关）") && clientSrc.includes("实验与排障"), "v1.6.0 simplified switches and diagnostics drawer must exist");
   assert.ok(clientSrc.includes("代码块限高") && clientSrc.includes("超长代码块自动限高"), "pure-CSS code-block toggle must be labeled");
   assert.ok(clientSrc.includes("行级离屏（默认关，仅长会话）"), "M3 toggle must stay labeled default-off");
   assert.ok(clientSrc.includes("聊天容器隔离"), "M4 toggle must be labeled default-on");
@@ -680,7 +714,7 @@ test("v1.3.0 module matrix: M1/M3/M4 + Fence HOC, dead features removed, package
     readFile(new URL("../package.json", import.meta.url), "utf8")
   ]);
   const pkg = JSON.parse(pkgRaw);
-  assert.equal(pkg.version, "1.5.0");
+  assert.equal(pkg.version, "1.6.0");
   assert.equal(pkg.dsh.client.external, undefined, "v1.3.0 must not depend on internal DSH client modules (M5 removed)");
   assert.equal(pkg.dsh.client.platform, "web");
   assert.equal(pkg.dsh.client.immediately, true);
@@ -689,8 +723,9 @@ test("v1.3.0 module matrix: M1/M3/M4 + Fence HOC, dead features removed, package
   assert.ok(pkg.scripts.test.includes("test/v130-behavior.test.mjs"), "v1.3.0 behavior test must be part of npm test");
   assert.ok(pkg.scripts.test.includes("test/v140-behavior.test.mjs"), "v1.4.0 behavior test must be part of npm test");
   assert.ok(pkg.scripts.test.includes("test/v150-behavior.test.mjs"), "v1.5.0 behavior test must be part of npm test");
+  assert.ok(pkg.scripts.test.includes("test/v160-behavior.test.mjs"), "v1.6.0 behavior test must be part of npm test");
 
-  assert.match(clientSrc, /var VERSION = "1\.5\.0";/);
+  assert.match(clientSrc, /var VERSION = "1\.6\.0";/);
   const moduleCalls = clientSrc.match(/newIntrusiveModule\("m[1-7]"/g) || [];
   assert.equal(moduleCalls.length, 3, "only M1/M3/M4 modules may remain");
   for (const needle of [
