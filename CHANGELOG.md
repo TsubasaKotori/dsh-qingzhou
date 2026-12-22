@@ -5,6 +5,31 @@
 
 ---
 
+## v1.5.0 (2026-12-22) — 修复收紧阻断 + 顶栏快捷收紧 + Diff/代码 HOC 升级 + 官方元数据与图标
+
+- **根因定位与修复（解决 v1.4.0「DOM 超了还是不能收紧」）**：
+  - **修复设置页切换导致会话失联与假非贴底**：在 DSH 0.3 中打开「设置 → 轻舟」会用设置页替换 `main` 槽位（卸载 `ChatView`），导致当前会话的 `retainedBy.mainView` 归零、且 `[data-chat-following-tail]` 脱离 DOM。v1.5.0 新增 `resolveSessionBinding` 多级回退（显式 `sessionId` → `retainedBy.mainView` → 侧栏当前选中会话 → `retainedBy.recentViews` → 已打开会话），并在 `!chatMounted`（设置页替换主视图）时不再误判「未贴底」，从设置页也可直接收紧最近打开的会话。
+  - **未贴底支持二次确认收紧**：在聊天页内确实未贴底时，手动收紧不再硬锁死，而是提供「仍要收紧（未贴底）」二次确认（`forceNotAtBottom`）；可选的「空闲自动收紧」仍严格要求贴底，绝不在用户翻历史时自动触发。
+  - **明确提示官方 50 条消息 / 2 轮保留门槛**：核对 DSH `session.bufferOlder()` 源码（`HISTORY_PAGE_OPTIONS.turnWindow = { minMessages: 50, minTurns: 2 }`）确认，它只按 `user/message` + `assistant/message` 计数，不含 `tool/call` 与 `tool/result`。当单轮重度工具调用把 DOM 撑到数万但消息不足 50 条时，面板直接显示「已挂载 X 条消息 / Y 轮」与官方最低保留门槛，并提示开启超长代码/Diff 折叠或使用软刷新释放。
+  - **收紧前后实测回执**：每次收紧记录 `beforeEvents → afterEvents` 与 180ms 后实测 `beforeDom → afterDom` 变化百分比；只释放当前页旧轮次，**不删除任何数据，上滚到顶部可秒回**。
+- **聊天顶栏一键「收紧」微按钮（官方 `conversation.session.header.utilities`）**：
+  - 注册在会话级官方插槽（`order: 45`，`id: dsh-qingzhou/header-trim`），事件驱动订阅 `session` 与 `eventSource`（零轮询），可配置开关（`headerTrimPillEnabled: true`）。
+  - 无可裁旧轮次时完全隐藏（返回 `null`），不占空间；贴底时一键收紧并短暂展示 `✓ 已收紧 -N事件`；未贴底时点击展开行内 `仍要收紧? / ×` 二次确认。
+- **Markdown 围栏 HOC 升级（超长 Diff 折叠 + 可调阈值 + 全局展开/折叠）**：
+  - 新增 `DiffFenceFoldLayer`（`order: -10`，按 `key: "diff"` / `"patch"` 注册在官方 `DiffFenceLayer` 外层，开关 `diffFenceHocEnabled: true`）：折叠态展示 `+新增 / -删除` 统计与前 12 行预览，跳过官方 Diff 视图的数百行挂载；展开即原样交回官方 `DiffFenceLayer` 渲染。
+  - 新增可配置折叠阈值 `fenceFoldMinLines`（默认 55，范围 15–500）与 `fenceFoldMinChars`（默认 3000，范围 800–50000），并修复关闭 HOC 开关后仍包一层工具条的问题。
+  - 设置抽屉新增「全部折叠 / 全部展开」全局广播按钮。
+- **体检页 LoAF 两次采样对比**：连续执行「滚动 5 秒采样」（例如收紧前后各采一次）时，自动对比总阻塞时长、卡顿次数与样式/布局耗时变化。
+- **官方插件展示元数据与图标**：
+  - 新增透明底 36×36 矢量图标 `icon.svg`（遵循 DSH `artwork.md` 规范，无底框、无脚本/样式/文本），新增 `locale/zh.json` 与 `locale/en.json`（含 `meta.title`、`meta.description`），在 `package.json` 中声明 `"icon"`、`exports["./icon"]`、`exports["./locale/*.json"]` 并纳入 `files`。
+- **代码清理与生命周期修复**：
+  - 移除 `lib/client.js` 中遗留的已删除函数引用 `isSessionQuietWindow()`。
+  - 修复所有 `slots.inject` 注册回调未返回内部 disposer 且未保存外部 disposer 的泄漏隐患。
+  - M3 行级离屏（`rowOffscreenMode: "off"`）与自动收紧（`autoTrimEnabled: false`）继续保持默认关闭。
+- **验证**：`npm test` → **49/49 通过**（新增 `test/v150-behavior.test.mjs` 9 条，覆盖设置页 `recentViews` 回退与收紧回执、50 条消息门槛提示、未贴底二次确认 vs 自动收紧拒绝、`HeaderTrimPill` 隐藏/一键/二次确认、`DiffFenceFoldLayer` 与自定义阈值/全局广播、`slots.inject` 清理与 `isSessionQuietWindow` 移除、以及 `icon.svg` + `locale/*.json` 元数据校验）；`node --check` 全通过。
+
+---
+
 ## v1.4.0 (2026-12-22) — 官方会话窗口收紧：旧轮次真正移出 DOM
 
 - **背景（真机实测 + DSH 0.3.0-rc.3 源码核对）**：长对话页面 30,435 个 DOM 节点、1,231 个消息行里，顶部 10 行占 43.5%；DSH 聊天区不虚拟滚动，但官方 `session.bufferOlder()`（`dsh-api-session-controller`）可把当前页较早的已加载轮次移回事件源缓冲并替换窗口，由 React 自己卸载这些行的 DOM。v1.4.0 走这条官方通道，不修改宿主源码、不写聊天 DOM、不删除数据。

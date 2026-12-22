@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Qingzhou performance guard",
+    "description": "Zero-polling performance guard for long DeepSeek Harness conversations: official session window trimming, header quick-trim pill, long code and diff fence folding, read-only LoAF and DOM diagnostics, and reversible cold-archiving."
+  }
+}

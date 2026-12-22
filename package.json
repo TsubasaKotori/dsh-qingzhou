@@ -1,7 +1,8 @@
 {
   "name": "dsh-qingzhou",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "dsh-qingzhou contributors",
+  "icon": "./icon.svg",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
     "access": "public"
@@ -16,17 +17,21 @@
     "./client": {
       "default": "./lib/client.js"
     },
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "files": [
     "lib/",
+    "locale/",
+    "icon.svg",
     "cordis.patch.yml",
     "CHANGELOG.md",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs test/v130-behavior.test.mjs test/v140-behavior.test.mjs"
+    "test": "node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs test/v130-behavior.test.mjs test/v140-behavior.test.mjs test/v150-behavior.test.mjs"
   },
   "engines": {
     "node": ">=20",

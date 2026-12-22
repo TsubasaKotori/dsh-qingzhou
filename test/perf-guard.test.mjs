@@ -493,7 +493,7 @@ test("client bundle: factory is side-effect free, only requires react, and apply
   assert.ok(clientSrc.includes('data-qz-fence-fold') && clientSrc.includes('data-qz-fence-expanded') && clientSrc.includes('data-qz-fence-preview'), "folded/expanded/preview markers must exist");
   assert.ok(clientSrc.includes("展开代码") && clientSrc.includes("收起代码") && clientSrc.includes("已折叠"), "fold UX copy must exist");
   assert.ok(clientSrc.includes("foldedFenceMap") && clientSrc.includes("emitFenceFoldStats"), "HOC must track numeric fold stats only (no DOM refs)");
-  assert.ok(clientSrc.includes("长代码块折叠（HOC）") && clientSrc.includes("超过 55 行或 3000 字符的代码块只渲染前 12 行"), "HOC toggle must be labeled in the drawer");
+  assert.ok(clientSrc.includes("长代码块折叠（HOC）") && clientSrc.includes("字符的代码块只渲染前 12 行") && clientSrc.includes("超长 Diff / Patch 折叠（HOC）"), "HOC toggles must be labeled in the drawer");
   assert.ok(clientSrc.includes("[data-qz-fence-expanded='1'] [data-code-block-banner] { display: none !important; }"), "expanded HOC must hide the official banner via CSS");
   assert.ok(clientSrc.includes("props && props.children !== undefined ? props.children : null"), "HOC must render children untouched when not eligible");
 
@@ -680,7 +680,7 @@ test("v1.3.0 module matrix: M1/M3/M4 + Fence HOC, dead features removed, package
     readFile(new URL("../package.json", import.meta.url), "utf8")
   ]);
   const pkg = JSON.parse(pkgRaw);
-  assert.equal(pkg.version, "1.4.0");
+  assert.equal(pkg.version, "1.5.0");
   assert.equal(pkg.dsh.client.external, undefined, "v1.3.0 must not depend on internal DSH client modules (M5 removed)");
   assert.equal(pkg.dsh.client.platform, "web");
   assert.equal(pkg.dsh.client.immediately, true);
@@ -688,8 +688,9 @@ test("v1.3.0 module matrix: M1/M3/M4 + Fence HOC, dead features removed, package
   assert.equal(pkg.engines.dsh, ">=0.3.0-alpha.1 <0.4.0-0");
   assert.ok(pkg.scripts.test.includes("test/v130-behavior.test.mjs"), "v1.3.0 behavior test must be part of npm test");
   assert.ok(pkg.scripts.test.includes("test/v140-behavior.test.mjs"), "v1.4.0 behavior test must be part of npm test");
+  assert.ok(pkg.scripts.test.includes("test/v150-behavior.test.mjs"), "v1.5.0 behavior test must be part of npm test");
 
-  assert.match(clientSrc, /var VERSION = "1\.4\.0";/);
+  assert.match(clientSrc, /var VERSION = "1\.5\.0";/);
   const moduleCalls = clientSrc.match(/newIntrusiveModule\("m[1-7]"/g) || [];
   assert.equal(moduleCalls.length, 3, "only M1/M3/M4 modules may remain");
   for (const needle of [

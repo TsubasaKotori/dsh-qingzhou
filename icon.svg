@@ -1,0 +1,20 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="qz-sail-grad" x1="17" y1="7" x2="27" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="qz-jib-grad" x1="16" y1="11" x2="10" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5EEAD4"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <linearGradient id="qz-hull-grad" x1="7" y1="22" x2="29" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#0369A1"/>
+    </linearGradient>
+  </defs>
+  <path d="M17.5 7.5C22.4 10.7 25.4 15.6 25.8 20.6H17.5V7.5Z" fill="url(#qz-sail-grad)"/>
+  <path d="M15.8 11.2V20.6H9.9C11.1 16.7 13.1 13.5 15.8 11.2Z" fill="url(#qz-jib-grad)"/>
+  <path d="M7.5 22.4H28.5C27.2 25.1 24.4 26.8 20.8 26.8H13.4C10.5 26.8 8.4 25.2 7.5 22.4Z" fill="url(#qz-hull-grad)"/>
+  <path d="M7.2 29.1C9.7 27.9 12.1 27.9 14.5 29.1C16.9 30.3 19.3 30.3 21.7 29.1C24.1 27.9 26.5 27.9 28.8 29.1" stroke="#0EA5E9" stroke-width="1.9" stroke-linecap="round"/>
+</svg>
