@@ -630,7 +630,7 @@ test("v1.6.0 buildDiagnosticReport: markdown & JSON include 30s LoAF frames, pha
     health: { summary: { ok: true } }
   };
   const md = t.buildDiagnosticReport("md", state);
-  assert.match(md, /# 轻舟（dsh-qingzhou）诊断报告 v1\.6\.1/);
+  assert.match(md, /# 轻舟（dsh-qingzhou）诊断报告 v1\.6\.2/);
   assert.match(md, /DOM 30,333/);
   assert.match(md, /节点构成: 顶层行 3 \/ 嵌套行 2 · 工具组 1 · `<pre>` 2 · HOC 已折叠 1 段/);
   assert.match(md, /5 秒滚动采样 \(longtask\): 2 次 · 阻塞 90 ms/);
@@ -639,7 +639,7 @@ test("v1.6.0 buildDiagnosticReport: markdown & JSON include 30s LoAF frames, pha
 
   const json = JSON.parse(t.buildDiagnosticReport("json", state));
   assert.equal(json.plugin, "dsh-qingzhou");
-  assert.equal(json.version, "1.6.1");
+  assert.equal(json.version, "1.6.2");
   assert.equal(json.loafSample30s.frames, 12);
   assert.equal(json.loafSample30s.scriptMs, 100);
   assert.equal(json.nodeComposition.foldedFences, 1);
@@ -661,7 +661,7 @@ test("v1.6.0 official detail metadata: docs/DETAIL*.md + preview.svg shipped, lo
   const pkg = JSON.parse(pkgRaw);
   const en = JSON.parse(enRaw);
   const zh = JSON.parse(zhRaw);
-  assert.equal(pkg.version, "1.6.1");
+  assert.equal(pkg.version, "1.6.2");
   assert.ok(Array.isArray(pkg.files) && pkg.files.includes("docs/"), "package files must ship docs/");
   assert.equal(en.meta.detail, "docs/DETAIL.md");
   assert.equal(zh.meta.detail, "docs/DETAIL.zh.md");

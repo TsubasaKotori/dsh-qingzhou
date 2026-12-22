@@ -714,7 +714,7 @@ test("v1.3.0 module matrix: M1/M3/M4 + Fence HOC, dead features removed, package
     readFile(new URL("../package.json", import.meta.url), "utf8")
   ]);
   const pkg = JSON.parse(pkgRaw);
-  assert.equal(pkg.version, "1.6.1");
+  assert.equal(pkg.version, "1.6.2");
   assert.equal(pkg.dsh.client.external, undefined, "v1.3.0 must not depend on internal DSH client modules (M5 removed)");
   assert.equal(pkg.dsh.client.platform, "web");
   assert.equal(pkg.dsh.client.immediately, true);
@@ -725,7 +725,7 @@ test("v1.3.0 module matrix: M1/M3/M4 + Fence HOC, dead features removed, package
   assert.ok(pkg.scripts.test.includes("test/v150-behavior.test.mjs"), "v1.5.0 behavior test must be part of npm test");
   assert.ok(pkg.scripts.test.includes("test/v160-behavior.test.mjs"), "v1.6.0 behavior test must be part of npm test");
 
-  assert.match(clientSrc, /var VERSION = "1\.6\.1";/);
+  assert.match(clientSrc, /var VERSION = "1\.6\.2";/);
   const moduleCalls = clientSrc.match(/newIntrusiveModule\("m[1-7]"/g) || [];
   assert.equal(moduleCalls.length, 3, "only M1/M3/M4 modules may remain");
   for (const needle of [

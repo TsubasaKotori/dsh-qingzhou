@@ -1,76 +1,59 @@
 <svg width="640" height="300" viewBox="0 0 640 300" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="qz-prev-bg" x1="32" y1="32" x2="608" y2="268" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0F172A" stop-opacity="0.92"/>
-      <stop offset="100%" stop-color="#1E293B" stop-opacity="0.92"/>
-    </linearGradient>
-    <linearGradient id="qz-prev-accent" x1="88" y1="68" x2="210" y2="128" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="100%" stop-color="#14B8A6"/>
-    </linearGradient>
-    <linearGradient id="qz-prev-green" x1="418" y1="68" x2="564" y2="96" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10B981"/>
-      <stop offset="100%" stop-color="#0D9488"/>
-    </linearGradient>
-  </defs>
+  <!-- v1.6.2 neutral preview: grayscale surfaces, 8px-grid spacing, tightened radii, one product accent (#3b82f6), desaturated status tones. -->
+  <!-- Application frame -->
+  <rect x="32" y="32" width="576" height="236" rx="16" fill="#1c1c1e" stroke="#808080" stroke-opacity="0.16" stroke-width="1"/>
 
-  <!-- Main rounded application frame with 32px margin -->
-  <rect x="32" y="32" width="576" height="236" rx="18" fill="url(#qz-prev-bg)" stroke="#334155" stroke-width="1.5"/>
+  <!-- Sidebar rail: session rows + size badge -->
+  <rect x="48" y="48" width="128" height="204" rx="12" fill="#141416" stroke="#808080" stroke-opacity="0.12" stroke-width="1"/>
+  <!-- Active oversized session row + warning size badge -->
+  <rect x="56" y="64" width="112" height="32" rx="8" fill="#2c2c2f"/>
+  <rect x="68" y="76" width="48" height="8" rx="4" fill="#a0a0a6"/>
+  <rect x="124" y="72" width="36" height="16" rx="6" fill="#b8894a" fill-opacity="0.18" stroke="#b8894a" stroke-opacity="0.5" stroke-width="1"/>
+  <rect x="132" y="79" width="20" height="2" rx="1" fill="#b8894a"/>
+  <!-- Session rows -->
+  <rect x="56" y="104" width="112" height="28" rx="8" fill="#1c1c1e"/>
+  <rect x="68" y="114" width="64" height="8" rx="4" fill="#6f6f75"/>
+  <rect x="56" y="140" width="112" height="28" rx="8" fill="#1c1c1e"/>
+  <rect x="68" y="150" width="52" height="8" rx="4" fill="#6f6f75"/>
+  <!-- Neutral skiff mark -->
+  <path d="M98 196C105 200 109 207 110 214H98V196Z" fill="#3b82f6"/>
+  <path d="M84 219H122C119 224 114 227 107 227H95C89 227 86 224 84 219Z" fill="#6f6f75"/>
+  <path d="M84 234C90 231 96 231 102 234C108 237 114 237 120 234" stroke="#808080" stroke-width="1.5" stroke-linecap="round"/>
 
-  <!-- Left sidebar rail showing session rows & size badges -->
-  <rect x="44" y="44" width="132" height="212" rx="12" fill="#0B1220" stroke="#1E293B" stroke-width="1"/>
-  <!-- Sidebar row 1 (highlighted oversized session + amber pill) -->
-  <rect x="54" y="58" width="112" height="32" rx="8" fill="#1E293B"/>
-  <rect x="64" y="70" width="54" height="7" rx="3.5" fill="#94A3B8"/>
-  <rect x="128" y="66" width="30" height="15" rx="7.5" fill="#F59E0B" fill-opacity="0.22" stroke="#F59E0B" stroke-opacity="0.7" stroke-width="1"/>
-  <rect x="135" y="72" width="16" height="3" rx="1.5" fill="#FBBF24"/>
-  <!-- Sidebar row 2 -->
-  <rect x="54" y="98" width="112" height="28" rx="7" fill="#111C2E"/>
-  <rect x="64" y="109" width="68" height="6" rx="3" fill="#64748B"/>
-  <!-- Sidebar row 3 -->
-  <rect x="54" y="134" width="112" height="28" rx="7" fill="#111C2E"/>
-  <rect x="64" y="145" width="58" height="6" rx="3" fill="#475569"/>
-  <!-- Sidebar bottom skiff mark -->
-  <path d="M98 206C106 211 111 218 112 226H98V206Z" fill="url(#qz-prev-accent)"/>
-  <path d="M84 229H122C119 234 114 237 107 237H95C89 237 86 234 84 229Z" fill="#0F766E"/>
-  <path d="M83 242C89 239 95 239 101 242C107 245 113 245 119 242" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>
+  <!-- Conversation header + quick-trim pill -->
+  <rect x="188" y="44" width="408" height="40" rx="8" fill="#242426" stroke="#808080" stroke-opacity="0.12" stroke-width="1"/>
+  <rect x="204" y="60" width="112" height="8" rx="4" fill="#a0a0a6" fill-opacity="0.85"/>
+  <!-- Quick-trim status pill: neutral surface, status dot, 6px radius -->
+  <rect x="444" y="54" width="88" height="20" rx="6" fill="#808080" fill-opacity="0.12"/>
+  <circle cx="458" cy="64" r="3" fill="#4d9a7f"/>
+  <rect x="468" y="60" width="52" height="8" rx="4" fill="#a0a0a6"/>
+  <!-- Header overflow dots -->
+  <circle cx="556" cy="64" r="2" fill="#808080"/>
+  <circle cx="566" cy="64" r="2" fill="#808080"/>
+  <circle cx="576" cy="64" r="2" fill="#808080"/>
 
-  <!-- Top conversation header bar + quick-trim pill -->
-  <rect x="188" y="44" width="408" height="42" rx="11" fill="#0F1B2D" stroke="#1E293B" stroke-width="1"/>
-  <rect x="204" y="61" width="116" height="8" rx="4" fill="#CBD5E1" fill-opacity="0.75"/>
-  <!-- Header quick-trim pill (green/teal accent) -->
-  <rect x="444" y="53" width="92" height="24" rx="12" fill="url(#qz-prev-green)" fill-opacity="0.22" stroke="#10B981" stroke-width="1.2"/>
-  <circle cx="458" cy="65" r="4" fill="#10B981"/>
-  <rect x="468" y="62.5" width="54" height="5" rx="2.5" fill="#6EE7B7"/>
-  <!-- Header menu dots -->
-  <circle cx="556" cy="65" r="2.2" fill="#64748B"/>
-  <circle cx="566" cy="65" r="2.2" fill="#64748B"/>
-  <circle cx="576" cy="65" r="2.2" fill="#64748B"/>
+  <!-- Folded code/diff HOC card: no colored border, neutral striped header cap -->
+  <rect x="188" y="96" width="408" height="84" rx="12" fill="#242426" stroke="#808080" stroke-opacity="0.12" stroke-width="1"/>
+  <path d="M200 96H584Q596 96 596 108V120H188V108Q188 96 200 96Z" fill="#2c2c2f"/>
+  <rect x="204" y="106" width="48" height="8" rx="4" fill="#3b82f6"/>
+  <rect x="264" y="106" width="84" height="8" rx="4" fill="#6f6f75"/>
+  <!-- Expand button: 8px grid, 6px radius, neutral -->
+  <rect x="524" y="102" width="56" height="16" rx="6" fill="#808080" fill-opacity="0.12"/>
+  <rect x="536" y="108" width="32" height="4" rx="2" fill="#a0a0a6"/>
+  <!-- Folded preview lines: monochrome only -->
+  <rect x="204" y="134" width="160" height="6" rx="3" fill="#6f6f75"/>
+  <rect x="204" y="148" width="240" height="6" rx="3" fill="#6f6f75" fill-opacity="0.7"/>
+  <rect x="204" y="162" width="128" height="6" rx="3" fill="#6f6f75" fill-opacity="0.5"/>
 
-  <!-- Folded code / diff HOC card -->
-  <rect x="188" y="98" width="408" height="86" rx="12" fill="#0D1829" stroke="#1E3A5F" stroke-width="1.2"/>
-  <rect x="188" y="98" width="408" height="26" rx="12" fill="#16263E"/>
-  <rect x="188" y="112" width="408" height="12" fill="#16263E"/>
-  <rect x="204" y="108" width="56" height="6" rx="3" fill="#38BDF8"/>
-  <rect x="270" y="108" width="84" height="6" rx="3" fill="#94A3B8" fill-opacity="0.75"/>
-  <!-- Expand pill inside folded banner -->
-  <rect x="524" y="104" width="58" height="14" rx="7" fill="#38BDF8" fill-opacity="0.2" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="1"/>
-  <rect x="536" y="109.5" width="34" height="3" rx="1.5" fill="#7DD3FC"/>
-  <!-- Preview code lines -->
-  <rect x="204" y="136" width="176" height="5" rx="2.5" fill="#10B981" fill-opacity="0.65"/>
-  <rect x="204" y="149" width="248" height="5" rx="2.5" fill="#64748B" fill-opacity="0.7"/>
-  <rect x="204" y="162" width="142" height="5" rx="2.5" fill="#F43F5E" fill-opacity="0.55"/>
-
-  <!-- Bottom DOM/Archive relief meter bar -->
-  <rect x="188" y="196" width="408" height="60" rx="12" fill="#0B1524" stroke="#1E293B" stroke-width="1"/>
-  <!-- Before bar (amber/high) -> arrow -> After bar (emerald/lean) -->
-  <rect x="204" y="212" width="148" height="10" rx="5" fill="#F59E0B" fill-opacity="0.3"/>
-  <rect x="204" y="212" width="132" height="10" rx="5" fill="#F59E0B" fill-opacity="0.85"/>
-  <path d="M368 217H394M394 217L387 211M394 217L387 223" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="410" y="212" width="170" height="10" rx="5" fill="#10B981" fill-opacity="0.22"/>
-  <rect x="410" y="212" width="46" height="10" rx="5" fill="#10B981"/>
-  <!-- Three metric dots below -->
-  <rect x="204" y="234" width="76" height="6" rx="3" fill="#475569"/>
-  <rect x="296" y="234" width="92" height="6" rx="3" fill="#475569"/>
-  <rect x="410" y="234" width="110" height="6" rx="3" fill="#14B8A6" fill-opacity="0.7"/>
+  <!-- Relief meter card: desaturated amber -> neutral arrow -> desaturated green -->
+  <rect x="188" y="196" width="408" height="56" rx="12" fill="#242426" stroke="#808080" stroke-opacity="0.12" stroke-width="1"/>
+  <rect x="204" y="212" width="148" height="8" rx="4" fill="#2c2c2f"/>
+  <rect x="204" y="212" width="128" height="8" rx="4" fill="#b8894a" fill-opacity="0.8"/>
+  <path d="M368 216H392M392 216L385 210M392 216L385 222" stroke="#808080" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="408" y="212" width="172" height="8" rx="4" fill="#2c2c2f"/>
+  <rect x="408" y="212" width="48" height="8" rx="4" fill="#4d9a7f"/>
+  <!-- Metric bars -->
+  <rect x="204" y="234" width="72" height="6" rx="3" fill="#6f6f75"/>
+  <rect x="300" y="234" width="88" height="6" rx="3" fill="#6f6f75"/>
+  <rect x="412" y="234" width="104" height="6" rx="3" fill="#6f6f75" fill-opacity="0.7"/>
 </svg>

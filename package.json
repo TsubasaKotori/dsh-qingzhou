@@ -1,6 +1,6 @@
 {
   "name": "dsh-qingzhou",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "author": "dsh-qingzhou contributors",
   "icon": "./icon.svg",
   "publishConfig": {
@@ -32,7 +32,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs test/v130-behavior.test.mjs test/v140-behavior.test.mjs test/v150-behavior.test.mjs test/v160-behavior.test.mjs"
+    "test": "node --test --test-isolation=none test/perf-guard.test.mjs test/security-fixes.test.mjs test/v130-behavior.test.mjs test/v140-behavior.test.mjs test/v150-behavior.test.mjs test/v160-behavior.test.mjs test/v162-visual.test.mjs"
   },
   "engines": {
     "node": ">=20",

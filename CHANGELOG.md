@@ -5,6 +5,20 @@
 
 ---
 
+## v1.6.2 (2026-12-22) — 设置页视觉去塑料化：中性灰阶、8px 栅格、单色线性图标与长名称适配
+
+- **视觉系统重构（`lib/client.js` 设置页与聊天页浮层，行为不变）**：
+  - **中性色令牌与单主色**：新增 `UI_SURFACE_L1/L2/L3`、`UI_BORDER_SUBTLE`（`1px solid rgba(128,128,128,0.08)`）、单产品主色 `UI_ACCENT`（跟随 DSH 品牌令牌）、降饱和状态色 `UI_TONE_OK=#4d9a7f` / `UI_TONE_WARN=#b8894a` / `UI_TONE_ERR=#b85c5c`；移除 `#f59e0b`、`#ef4444`、`#10b981`、蓝紫渐变与发光/彩色描边，并把 `#1b1f27` 偏蓝底色回退改为中性 `#1c1c1e`。
+  - **8px 栅格与收紧圆角**：卡片间距、外边距与内边距统一为 8/16/24px，4px 只保留在图标与紧邻文字之间；外框 16px、内层卡片 12px、按钮/输入框 8px、小标签与状态徽章 6px；四个 28px 高按钮统一为 32px，`Pill` 改为 20px 行高 + 0 8px 内边距，分段页签去掉 4px 挤边。
+  - **组件重做**：`HealthGauge` 改为 4px 双轨 + 9 个刻度 + 末端圆点；KPI 卡片、通知条、列表行、按钮、三段页签、内存/节点/环境/存储/归档卡片全部使用中性表面与细边线；健康分与主按钮只保留一个主色强调，状态点固定 6px。
+  - **单色线性图标**：新增 `UiIcon(name, size)`（8 个 1.5px 描边图标：`refresh`、`check`、`close`、`alert`、`chevronUp`、`chevronDown`、`archive`、`clock`）与 `StatusDot`，删除页面中全部装饰性 Emoji 及 `✓`、`✕`、`×`、`↻`、`▴`、`▾`、`⚠`、`⏱` 等符号；`PRESET_CARDS` 清空遗留图标字段。
+  - **图表与浮层**：存储柱状条改为单色斜纹叠层（保留唯一一条 `repeating-linear-gradient`），不再使用彩色渐变；`HeaderTrimPill`（含高 DOM 减负浮层与两步确认）、`SidebarSessionSizeBadge`/`SidebarSessionHoverInfo`、`FenceFoldLayer`/`DiffFenceFoldLayer` 与 `renderSoftReloadConfirmBox` 全部去掉 999px 胶囊圆角与彩色描边，统一 6/8px 圆角、中性表面与可读的 monospace/等宽数字。
+- **文案与数字排版**：删除感叹号与营销化/套话措辞（“一键还原”→“可还原”、“一键收紧”→“收紧”、“正在安全移动”→“正在移动”等）；失败统计分隔符由 `×` 改为 `·`；全部指标、时长、计数、表格数字列与图表标注开启 `font-variant-numeric: tabular-nums`。
+- **超长文件夹名与文件名适配**：新增 `textEllipsis`（单行省略）与 `textWrap`（任意位置换行）样式令牌；工作区路径、归档会话标题、附件路径/预览、大会话、插件目录、推荐项、SQLite 信号、豁免工作区、已归档会话与详情警告等长文本全部省略或换行，并保留 `title` 悬停完整值；右侧操作按钮统一 `flexShrink:0`，长名称不再把行高或按钮挤出容器。
+- **文档与预览图**：`docs/preview.svg` 重绘为 640×300 中性灰阶 + 单主色版本（无文字、脚本、渐变、外链图片），与 v1.6.2 界面一致；README 更新版本号、升级说明、设置页说明、开发命令与测试覆盖；新增 `release/release-notes-v1.6.2.md`。
+- **测试**：新增 `test/v162-visual.test.mjs` 4 项：视觉令牌/中性调色板/禁用 Emoji 与符号/无 999px/无感叹号/仅单色斜纹、8px 栅格与圆角/长名称令牌与 `title` 悬停、`preview.svg` 中性校验、三页渲染冒烟（含图标描边与无胶囊圆角）；`npm test` 由 60 项增至 **64/64 通过**，`node --check` 14 个 JS/MJS 文件全部通过。
+- **无行为变更**：仅 `lib/client.js` 的 UI 渲染、`VERSION` 与文案/样式、测试、README 与 `docs/preview.svg` 变化；host 路由、归档与还原、配置默认值、插槽注册、收紧/自动收紧逻辑与 v1.6.1 完全一致。已安装用户重装后软刷新即可，无需重启 DSH。
+
 ## v1.6.1 (2026-12-22) — 修复 v1.6.0 设置页空白崩溃
 
 - **修复 `ReferenceError: cssBadge is not defined`**：v1.6.0 精简 Hero 时删除了 `cssBadge` 定义，但 Hero 的状态徽章仍引用 `cssBadge.bg / cssBadge.color / cssBadge.text`；打开「设置 → 轻舟」时 `settings.section` 插槽渲染抛错，DSH 记录 `slot.crashed` 并放弃渲染，设置页右侧整块空白。v1.6.1 恢复 `cssBadge`（按 `intrusiveCssEnabled` 显示「渲染减负已启用 / 已关闭」），`SettingsPanel` 正常渲染。
